@@ -1,0 +1,870 @@
+/* ==========================================================================
+   KlevPro 2.0: Glass Lab r361 - Exact APK Forecast Clone + 3D Liquid Glass
+   File: css/glass-lab.css
+   Architecture (from kube.io, archisvaze/liquid-glass, dpawlikowski/liquid-glass):
+   - ZERO nested backdrop-filter (no Backdrop Root refraction kill on WebView)
+   - Cloned viewport-aligned scene layer (.gl-refract-bg) refracted directly
+     by per-element Convex Squircle SDF <feDisplacementMap> filters
+   - Crystal-clear optical body (5-14% tint) + Fresnel rim + RGB dispersion
+   - Strictly scoped under .gl-lab-overlay (zero CSS bleed into KlevPro)
+   - Full Tactile Matte disable via .gl-lab-overlay[data-gl-glass="0"]
+   ========================================================================== */
+
+.gl-lab-overlay,
+.gl-lab-overlay *,
+.gl-lab-overlay *::before,
+.gl-lab-overlay *::after {
+  box-sizing: border-box;
+}
+
+.gl-lab-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-ui, 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  color: var(--gl-text, #f5f9ff);
+  background: #040a14;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* --------------------------------------------------------------------------
+   1. ADAPTIVE OPTICAL TOKENS (6 Dynamic KlevPro Scenes)
+   Glass body stays genuinely transparent (0.05-0.16); rim contrast adapts.
+   -------------------------------------------------------------------------- */
+.gl-lab-overlay,
+.gl-lab-overlay[data-gl-scene="winter_night"] {
+  --gl-text: #f4f9ff;
+  --gl-text-soft: rgba(226, 240, 255, 0.88);
+  --gl-text-muted: rgba(176, 206, 232, 0.78);
+  --gl-accent: #f5b942;
+  --gl-accent-strong: #ffca55;
+  --gl-accent-soft: rgba(245, 185, 66, 0.22);
+  --gl-accent-glow: rgba(245, 185, 66, 0.45);
+  --gl-dot-live: #10b981;
+
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 26, 46, 0.10) 48%, rgba(4, 12, 24, 0.22) 100%);
+  --gl-scrim: linear-gradient(180deg, rgba(6, 14, 28, 0.44) 0%, rgba(6, 14, 28, 0.50) 100%);
+  --gl-drawer-scrim: rgba(7, 16, 30, 0.80);
+  --gl-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+  --gl-chip-bg: rgba(12, 24, 42, 0.52);
+  --gl-chip-border: rgba(255, 255, 255, 0.24);
+  --gl-refract-filter: brightness(1.06) saturate(1.65) contrast(1.06);
+  --gl-bevel-hi: rgba(255, 255, 255, 0.90);
+  --gl-bevel-mid: rgba(180, 224, 255, 0.48);
+  --gl-bevel-lo: rgba(4, 12, 26, 0.72);
+  --gl-bevel-bounce: rgba(245, 185, 66, 0.42);
+  --gl-slab-lip-1: rgba(220, 242, 255, 0.30);
+  --gl-slab-lip-2: rgba(5, 14, 28, 0.82);
+  --gl-shadow: rgba(0, 4, 12, 0.62);
+  --gl-prism-a: rgba(56, 189, 248, 0.36);
+  --gl-prism-b: rgba(245, 185, 66, 0.26);
+  --gl-well-bg: rgba(4, 12, 26, 0.24);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(245, 185, 66, 0.56) 0%, rgba(196, 120, 18, 0.48) 100%);
+  --gl-active-pill-border: rgba(255, 232, 168, 0.88);
+  --gl-sonar-frame: #c9a25e;
+  --gl-sonar-grid: rgba(245, 198, 110, 0.24);
+  --gl-sonar-sweep: rgba(245, 192, 82, 0.42);
+}
+
+.gl-lab-overlay[data-gl-scene="summer_day"] {
+  --gl-text: #f8fbff;
+  --gl-text-soft: rgba(235, 246, 255, 0.90);
+  --gl-text-muted: rgba(210, 232, 248, 0.80);
+  --gl-accent: #38bdf8;
+  --gl-accent-strong: #7dd3fc;
+  --gl-accent-soft: rgba(56, 189, 248, 0.22);
+  --gl-accent-glow: rgba(56, 189, 248, 0.45);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.20) 0%, rgba(16, 44, 72, 0.14) 50%, rgba(8, 22, 42, 0.26) 100%);
+  --gl-refract-filter: brightness(1.08) saturate(1.70) contrast(1.04);
+  --gl-bevel-bounce: rgba(125, 211, 252, 0.55);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(14, 165, 233, 0.58) 0%, rgba(2, 108, 178, 0.50) 100%);
+  --gl-active-pill-border: rgba(210, 242, 255, 0.92);
+  --gl-sonar-frame: #7dd3fc;
+  --gl-sonar-grid: rgba(125, 211, 252, 0.26);
+  --gl-sonar-sweep: rgba(56, 189, 248, 0.44);
+}
+
+.gl-lab-overlay[data-gl-scene="overcast"] {
+  --gl-text: #f4f8fc;
+  --gl-text-soft: rgba(226, 236, 248, 0.88);
+  --gl-text-muted: rgba(196, 212, 228, 0.78);
+  --gl-accent: #7dd3fc;
+  --gl-accent-strong: #bae6fd;
+  --gl-accent-soft: rgba(125, 211, 252, 0.20);
+  --gl-accent-glow: rgba(125, 211, 252, 0.36);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(30, 44, 62, 0.18) 50%, rgba(12, 20, 32, 0.30) 100%);
+  --gl-refract-filter: brightness(1.02) saturate(1.40) contrast(1.06);
+  --gl-bevel-bounce: rgba(186, 214, 238, 0.44);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(56, 189, 248, 0.50) 0%, rgba(14, 116, 144, 0.46) 100%);
+  --gl-active-pill-border: rgba(224, 242, 254, 0.88);
+  --gl-sonar-frame: #93c5fd;
+  --gl-sonar-grid: rgba(147, 197, 253, 0.24);
+  --gl-sonar-sweep: rgba(125, 211, 252, 0.38);
+}
+
+.gl-lab-overlay[data-gl-scene="rainy"] {
+  --gl-text: #eff7ff;
+  --gl-text-soft: rgba(214, 232, 248, 0.88);
+  --gl-text-muted: rgba(168, 198, 224, 0.78);
+  --gl-accent: #38bdf8;
+  --gl-accent-strong: #7dd3fc;
+  --gl-accent-soft: rgba(56, 189, 248, 0.22);
+  --gl-accent-glow: rgba(56, 189, 248, 0.42);
+  --gl-body: linear-gradient(160deg, rgba(210, 236, 255, 0.12) 0%, rgba(10, 24, 42, 0.20) 50%, rgba(4, 12, 26, 0.34) 100%);
+  --gl-refract-filter: brightness(0.98) saturate(1.65) contrast(1.10);
+  --gl-bevel-bounce: rgba(56, 189, 248, 0.50);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(14, 165, 233, 0.54) 0%, rgba(3, 105, 161, 0.48) 100%);
+  --gl-active-pill-border: rgba(186, 230, 253, 0.86);
+  --gl-sonar-frame: #38bdf8;
+  --gl-sonar-grid: rgba(56, 189, 248, 0.24);
+  --gl-sonar-sweep: rgba(56, 189, 248, 0.40);
+}
+
+.gl-lab-overlay[data-gl-scene="winter_day"] {
+  --gl-text: #0f2238;
+  --gl-text-soft: rgba(16, 38, 62, 0.90);
+  --gl-text-muted: rgba(38, 66, 98, 0.82);
+  --gl-accent: #0284c7;
+  --gl-accent-strong: #0369a1;
+  --gl-accent-soft: rgba(2, 132, 199, 0.16);
+  --gl-accent-glow: rgba(2, 132, 199, 0.30);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.34) 0%, rgba(226, 242, 255, 0.18) 50%, rgba(190, 220, 246, 0.26) 100%);
+  --gl-scrim: linear-gradient(180deg, rgba(242, 248, 255, 0.64) 0%, rgba(226, 240, 252, 0.70) 100%);
+  --gl-drawer-scrim: rgba(236, 244, 252, 0.88);
+  --gl-text-shadow: 0 1px 1px rgba(255, 255, 255, 0.70);
+  --gl-chip-bg: rgba(255, 255, 255, 0.68);
+  --gl-chip-border: rgba(15, 42, 74, 0.24);
+  --gl-refract-filter: brightness(1.06) saturate(1.45) contrast(1.02);
+  --gl-bevel-hi: rgba(255, 255, 255, 0.98);
+  --gl-bevel-mid: rgba(96, 165, 250, 0.55);
+  --gl-bevel-lo: rgba(15, 42, 74, 0.38);
+  --gl-bevel-bounce: rgba(14, 165, 233, 0.50);
+  --gl-slab-lip-1: rgba(255, 255, 255, 0.82);
+  --gl-slab-lip-2: rgba(24, 58, 98, 0.34);
+  --gl-shadow: rgba(15, 38, 68, 0.24);
+  --gl-well-bg: rgba(255, 255, 255, 0.28);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(56, 189, 248, 0.72) 0%, rgba(2, 132, 199, 0.68) 100%);
+  --gl-active-pill-border: rgba(255, 255, 255, 0.96);
+  --gl-sonar-frame: #3b82f6;
+  --gl-sonar-grid: rgba(2, 132, 199, 0.24);
+  --gl-sonar-sweep: rgba(14, 165, 233, 0.32);
+}
+
+.gl-lab-overlay[data-gl-scene="autumn_sunset"] {
+  --gl-text: #fff9f2;
+  --gl-text-soft: rgba(255, 238, 214, 0.90);
+  --gl-text-muted: rgba(242, 206, 164, 0.80);
+  --gl-accent: #f59e0b;
+  --gl-accent-strong: #fbbf24;
+  --gl-accent-soft: rgba(245, 158, 11, 0.22);
+  --gl-accent-glow: rgba(245, 158, 11, 0.44);
+  --gl-body: linear-gradient(160deg, rgba(255, 236, 204, 0.14) 0%, rgba(36, 18, 28, 0.16) 50%, rgba(16, 8, 18, 0.30) 100%);
+  --gl-refract-filter: brightness(1.06) saturate(1.75) contrast(1.06);
+  --gl-bevel-bounce: rgba(251, 146, 60, 0.50);
+  --gl-prism-a: rgba(251, 191, 36, 0.34);
+  --gl-prism-b: rgba(244, 63, 94, 0.24);
+  --gl-active-pill-bg: linear-gradient(165deg, rgba(245, 158, 11, 0.62) 0%, rgba(194, 65, 12, 0.52) 100%);
+  --gl-active-pill-border: rgba(254, 235, 200, 0.90);
+  --gl-sonar-frame: #fbbf24;
+  --gl-sonar-grid: rgba(251, 191, 36, 0.26);
+  --gl-sonar-sweep: rgba(245, 158, 11, 0.42);
+}
+
+/* Theme override for light mode button */
+.gl-lab-overlay[data-gl-theme="light"] {
+  --gl-text: #0f2238;
+  --gl-text-soft: rgba(16, 38, 62, 0.90);
+  --gl-text-muted: rgba(38, 66, 98, 0.82);
+  --gl-body: linear-gradient(160deg, rgba(255, 255, 255, 0.40) 0%, rgba(226, 240, 252, 0.22) 50%, rgba(190, 218, 242, 0.30) 100%);
+  --gl-scrim: linear-gradient(180deg, rgba(244, 249, 255, 0.66) 0%, rgba(228, 240, 252, 0.72) 100%);
+  --gl-drawer-scrim: rgba(238, 245, 253, 0.88);
+  --gl-text-shadow: 0 1px 1px rgba(255, 255, 255, 0.72);
+  --gl-chip-bg: rgba(255, 255, 255, 0.72);
+  --gl-chip-border: rgba(15, 42, 74, 0.24);
+  --gl-bevel-hi: rgba(255, 255, 255, 0.98);
+  --gl-bevel-lo: rgba(15, 42, 74, 0.34);
+  --gl-shadow: rgba(15, 38, 68, 0.22);
+  --gl-well-bg: rgba(255, 255, 255, 0.30);
+}
+
+.gl-lab-overlay[data-gl-theme="contrast"] {
+  --gl-text: #ffffff;
+  --gl-text-soft: rgba(244, 248, 255, 0.96);
+  --gl-text-muted: rgba(218, 232, 248, 0.88);
+  --gl-accent: #fbbf24;
+  --gl-accent-strong: #fde047;
+  --gl-accent-glow: rgba(251, 191, 36, 0.52);
+  --gl-sonar-frame: #d4a64a;
+  --gl-scrim: linear-gradient(180deg, rgba(4, 10, 20, 0.58) 0%, rgba(4, 10, 20, 0.66) 100%);
+  --gl-drawer-scrim: rgba(4, 10, 20, 0.86);
+  --gl-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88);
+  --gl-chip-bg: rgba(8, 16, 30, 0.68);
+  --gl-chip-border: rgba(253, 224, 71, 0.36);
+}
+
+/* --------------------------------------------------------------------------
+   2. FULLSCREEN DYNAMIC BACKDROP STAGE
+   -------------------------------------------------------------------------- */
+.gl-bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.gl-bg-photo {
+  position: absolute;
+  inset: -4px;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  transition: filter 0.35s ease;
+}
+
+.gl-bg-atmo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   3. SCROLLABLE EXACT APK FORECAST SCREEN SHELL
+   -------------------------------------------------------------------------- */
+.gl-apk-scroll {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px calc(env(safe-area-inset-bottom, 0px) + 90px);
+}
+
+.gl-apk-col {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   4. CORE 3D LIQUID GLASS SLAB (NO NESTED BACKDROP-FILTER!)
+   Layer stack inside every .gl-glass:
+     z:0  .gl-refract-bg  (cloned viewport scene warped by SVG SDF lens)
+     z:1  ::before        (sharp Fresnel bevel rim + RGB chromatic prism)
+     z:2  ::after         (subtle inner secondary chamfer + specular streak)
+     z:3  .gl-glass-inner (crisp sharp UI content)
+   -------------------------------------------------------------------------- */
+.gl-glass {
+  position: relative;
+  border-radius: var(--gl-r, 26px);
+  background: var(--gl-body);
+  isolation: isolate;
+  box-shadow:
+    inset 0 1.5px 0 0 var(--gl-bevel-hi),
+    inset 1px 0 0 0 var(--gl-bevel-mid),
+    inset 0 -2px 3px 0 var(--gl-bevel-lo),
+    inset 0 -1px 0 0 var(--gl-bevel-bounce),
+    0 1.5px 0 0 var(--gl-slab-lip-1),
+    0 3px 0 0 var(--gl-slab-lip-2),
+    0 16px 34px -10px var(--gl-shadow);
+}
+
+/* Cloned scene photo aligned to viewport, refracted directly via SVG filter */
+.gl-refract-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 0;
+  pointer-events: none;
+  filter: var(--gl-refract-filter) blur(0.9px);
+  overflow: hidden;
+  opacity: 0.96;
+}
+
+.gl-refract-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center center;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  pointer-events: none;
+}
+
+/* Subtle glossy specular wash on top dome */
+.gl-glass-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 54% at 50% -10%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.05) 34%, transparent 58%),
+    linear-gradient(125deg, transparent 32%, rgba(255, 255, 255, 0.12) 41%, transparent 50%);
+}
+
+/* Inner readable reading zone inset 8px from raw refracted bevel rim */
+.gl-glass-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: calc(var(--gl-r, 26px) - 8px);
+  background: var(--gl-scrim);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+.gl-loc-pill .gl-glass-sheen::after,
+.gl-icon-btn .gl-glass-sheen::after,
+.gl-scenes-btn .gl-glass-sheen::after {
+  inset: 3px;
+  border-radius: 999px;
+}
+
+.gl-tabs-bar .gl-glass-sheen::after,
+.gl-bottom-nav .gl-glass-sheen::after {
+  inset: 4px;
+  border-radius: calc(var(--gl-r, 24px) - 4px);
+}
+
+/* Outer chamfered bevel + chromatic RGB prism along corners */
+.gl-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.8px;
+  z-index: 2;
+  pointer-events: none;
+  background: conic-gradient(
+    from 210deg at 50% 50%,
+    var(--gl-bevel-lo) 0deg,
+    var(--gl-bevel-mid) 54deg,
+    var(--gl-bevel-hi) 104deg,
+    var(--gl-bevel-hi) 144deg,
+    var(--gl-prism-a) 174deg,
+    var(--gl-bevel-lo) 218deg,
+    var(--gl-bevel-lo) 256deg,
+    var(--gl-prism-b) 294deg,
+    var(--gl-bevel-bounce) 330deg,
+    var(--gl-bevel-lo) 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+/* Inner recessed meniscus edge for genuine glass thickness */
+.gl-glass::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: calc(var(--gl-r, 26px) - 5px);
+  padding: 1px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    transparent 30%,
+    transparent 68%,
+    var(--gl-bevel-bounce) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.gl-glass-inner {
+  position: relative;
+  z-index: 3;
+}
+
+/* Small interactive glass capsule / button */
+.gl-pill-btn {
+  position: relative;
+  border: 0;
+  color: var(--gl-text);
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gl-pill-btn:active {
+  transform: translateY(1.5px) scale(0.975);
+}
+
+/* --------------------------------------------------------------------------
+   5. TOP ROW: BACK (<) + LOCATION PILL + SCENES BUTTON
+   -------------------------------------------------------------------------- */
+.gl-top-bar {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.gl-icon-btn {
+  --gl-r: 999px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+
+.gl-loc-pill {
+  --gl-r: 999px;
+  justify-self: center;
+  max-width: 100%;
+  padding: 8px 16px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gl-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gl-dot-live);
+  box-shadow: 0 0 8px var(--gl-dot-live);
+  flex-shrink: 0;
+}
+
+.gl-scenes-btn {
+  --gl-r: 999px;
+  padding: 0 12px;
+  height: 38px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1px;
+}
+
+/* --------------------------------------------------------------------------
+   6. HERO FORECAST CARD (EXACT APK CLONE WITH 3D GLASS SONAR TABLE)
+   -------------------------------------------------------------------------- */
+.gl-hero-card {
+  --gl-r: 28px;
+  padding: 14px 6px 12px;
+}
+
+.gl-hero-title {
+  margin: 0;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.25px;
+  color: var(--gl-text);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.gl-sonar-stage {
+  position: relative;
+  width: 100%;
+  height: 248px;
+  margin: 2px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gl-sonar-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gl-sonar-pct {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translate(-50%, -10%);
+  font-size: 56px;
+  font-weight: 900;
+  letter-spacing: -1.6px;
+  line-height: 1;
+  color: var(--gl-accent-strong);
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.35),
+    0 0 24px var(--gl-accent-glow);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.gl-windows-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 8px;
+}
+
+.gl-window-pill {
+  --gl-r: 999px;
+  border-radius: 999px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--gl-scrim);
+  text-shadow: var(--gl-text-shadow);
+  box-shadow:
+    inset 0 1.5px 0 0 var(--gl-bevel-hi),
+    inset 0 -2px 4px 0 var(--gl-bevel-lo),
+    0 1px 0 0 var(--gl-slab-lip-1);
+}
+
+.gl-window-ico {
+  width: 22px;
+  height: 22px;
+  color: var(--gl-accent-strong);
+  flex-shrink: 0;
+}
+
+.gl-window-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gl-window-label {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--gl-text);
+  line-height: 1.2;
+}
+
+.gl-window-time {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gl-accent-strong);
+  line-height: 1.2;
+}
+
+/* --------------------------------------------------------------------------
+   7. HORIZONTAL FISH PILLS STRIP
+   -------------------------------------------------------------------------- */
+.gl-fish-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+}
+
+.gl-fish-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.gl-fish-pill {
+  --gl-r: 999px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gl-text);
+  text-shadow: var(--gl-text-shadow);
+  background: var(--gl-scrim);
+  box-shadow:
+    inset 0 1.5px 0 0 var(--gl-bevel-hi),
+    inset 0 -1.5px 2px 0 var(--gl-bevel-lo),
+    0 1.5px 0 0 var(--gl-slab-lip-1),
+    0 8px 16px -6px var(--gl-shadow);
+}
+
+.gl-fish-pill img {
+  width: 30px;
+  height: 18px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+
+.gl-fish-pill.is-active {
+  background: var(--gl-active-pill-bg);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.5px 0 0 var(--gl-active-pill-border),
+    inset 0 -2px 4px 0 rgba(0, 0, 0, 0.30),
+    0 0 18px -2px var(--gl-accent-glow),
+    0 8px 18px -6px var(--gl-shadow);
+}
+
+/* --------------------------------------------------------------------------
+   8. 4-TAB SEGMENTED BAR
+   -------------------------------------------------------------------------- */
+.gl-tabs-bar {
+  --gl-r: 18px;
+  padding: 5px;
+}
+
+.gl-tabs-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.gl-tab-btn {
+  min-height: 40px;
+  border-radius: 13px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--gl-text-soft);
+  text-shadow: var(--gl-text-shadow);
+  background: transparent;
+  padding: 0 4px;
+}
+
+.gl-tab-btn.is-active {
+  color: var(--gl-accent-strong);
+  background: var(--gl-accent-soft);
+  box-shadow:
+    inset 0 1px 0 0 var(--gl-bevel-hi),
+    inset 0 -1px 0 0 var(--gl-accent-strong),
+    0 4px 12px -4px var(--gl-accent-glow);
+}
+
+/* --------------------------------------------------------------------------
+   9. HOURLY WAVE CHART CARD
+   -------------------------------------------------------------------------- */
+.gl-chart-card {
+  --gl-r: 26px;
+  padding: 14px 14px 12px;
+}
+
+.gl-chart-meta-pill {
+  --gl-r: 999px;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gl-text);
+  background: var(--gl-well-bg);
+  box-shadow:
+    inset 0 1px 0 0 var(--gl-bevel-hi),
+    inset 0 -1px 0 0 var(--gl-bevel-bounce);
+}
+
+.gl-sun-row {
+  margin: 10px 2px 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--gl-accent-strong);
+}
+
+.gl-chart-canvas {
+  width: 100%;
+  height: 158px;
+  display: block;
+}
+
+/* --------------------------------------------------------------------------
+   10. FIXED BOTTOM 5-TAB APK NAVIGATION BAR
+   -------------------------------------------------------------------------- */
+.gl-bottom-nav {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  z-index: 20;
+  max-width: 440px;
+  margin: 0 auto;
+  --gl-r: 24px;
+  padding: 6px 6px;
+}
+
+.gl-bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.gl-nav-item {
+  border: 0;
+  background: transparent;
+  color: var(--gl-text-soft);
+  text-shadow: var(--gl-text-shadow);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.gl-nav-item svg {
+  width: 21px;
+  height: 21px;
+}
+
+.gl-nav-item.is-active {
+  color: var(--gl-accent-strong);
+  font-weight: 800;
+  background: var(--gl-accent-soft);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   11. COMPACT SCENE / THEME / MATERIAL DRAWER (OPENED VIA "Сцены")
+   -------------------------------------------------------------------------- */
+.gl-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(2, 8, 18, 0.52);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+
+.gl-drawer-backdrop.is-open {
+  display: flex;
+}
+
+.gl-drawer-sheet {
+  --gl-r: 26px;
+  width: 100%;
+  max-width: 440px;
+  background: var(--gl-drawer-scrim);
+  padding: 16px 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+}
+.gl-drawer-sheet .gl-glass-sheen::after {
+  background: transparent;
+}
+
+.gl-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.gl-drawer-title {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  color: var(--gl-text);
+}
+
+.gl-drawer-section-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--gl-text-muted);
+  margin: 10px 0 6px;
+}
+
+.gl-drawer-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gl-drawer-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gl-chip {
+  min-height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--gl-chip-border);
+  background: var(--gl-chip-bg);
+  color: var(--gl-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.gl-chip.is-active {
+  border-color: var(--gl-accent-strong);
+  background: var(--gl-accent-soft);
+  color: var(--gl-accent-strong);
+  font-weight: 800;
+}
+
+/* --------------------------------------------------------------------------
+   12. FULL TACTILE MATTE DISABLE ([data-gl-glass="0"])
+   -------------------------------------------------------------------------- */
+.gl-lab-overlay[data-gl-glass="0"] .gl-refract-bg,
+.gl-lab-overlay[data-gl-glass="0"] .gl-glass-sheen,
+.gl-lab-overlay[data-gl-glass="0"] .gl-glass::before,
+.gl-lab-overlay[data-gl-glass="0"] .gl-glass::after {
+  display: none !important;
+}
+
+.gl-lab-overlay[data-gl-glass="0"] .gl-glass,
+.gl-lab-overlay[data-gl-glass="0"] .gl-window-pill,
+.gl-lab-overlay[data-gl-glass="0"] .gl-fish-pill {
+  background: #132033;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+.gl-lab-overlay[data-gl-glass="0"][data-gl-theme="light"] .gl-glass,
+.gl-lab-overlay[data-gl-glass="0"][data-gl-theme="light"] .gl-window-pill,
+.gl-lab-overlay[data-gl-glass="0"][data-gl-theme="light"] .gl-fish-pill,
+.gl-lab-overlay[data-gl-glass="0"][data-gl-scene="winter_day"] .gl-glass,
+.gl-lab-overlay[data-gl-glass="0"][data-gl-scene="winter_day"] .gl-window-pill,
+.gl-lab-overlay[data-gl-glass="0"][data-gl-scene="winter_day"] .gl-fish-pill {
+  background: #e6eef7;
+  border-color: rgba(15, 34, 56, 0.18);
+}
+
+.gl-lab-overlay[data-gl-theme="light"] .gl-hero-title,
+.gl-lab-overlay[data-gl-scene="winter_day"]:not([data-gl-theme="contrast"]) .gl-hero-title {
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.80);
+}
+.gl-lab-overlay[data-gl-theme="light"] .gl-window-time,
+.gl-lab-overlay[data-gl-theme="light"] .gl-sun-row,
+.gl-lab-overlay[data-gl-theme="light"] .gl-tab-btn.is-active,
+.gl-lab-overlay[data-gl-theme="light"] .gl-nav-item.is-active {
+  color: #0369a1;
+}
+.gl-lab-overlay .gl-loc-pill,
+.gl-lab-overlay .gl-scenes-btn,
+.gl-lab-overlay .gl-chart-meta-pill,
+.gl-lab-overlay .gl-sun-row {
+  text-shadow: var(--gl-text-shadow);
+}

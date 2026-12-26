@@ -1,0 +1,2366 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<script id="klevNativeAppDataBootstrap">
+(function(){
+  try {
+    var _testLs = window.localStorage;
+    _testLs.getItem("__klev_test__");
+  } catch (_err) {
+    var _mem = {};
+    var _shim = {
+      getItem: function(k) { return Object.prototype.hasOwnProperty.call(_mem, k) ? _mem[k] : null; },
+      setItem: function(k, v) { _mem[k] = String(v); },
+      removeItem: function(k) { delete _mem[k]; },
+      clear: function() { _mem = {}; },
+      key: function(i) { return Object.keys(_mem)[i] || null; },
+      get length() { return Object.keys(_mem).length; }
+    };
+    try { Object.defineProperty(window, "localStorage", { value: _shim, configurable: true }); } catch (_e2) {}
+    try { Object.defineProperty(window, "sessionStorage", { value: _shim, configurable: true }); } catch (_e3) {}
+  }
+})();
+
+(function(){
+  try {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+    var isUserKey = function(k) {
+      if (!k || typeof k !== 'string') return false;
+      if (k.indexOf('version_check') !== -1 || k.indexOf('sw_cache') !== -1) return false;
+      return k.indexOf('klev_pro_') === 0 || k.indexOf('KLEV_') === 0 || k.indexOf('kp_') === 0 || k.indexOf('klev') !== -1;
+    };
+    if (window.AndroidBridge && typeof window.AndroidBridge.loadAllAppDataJson === 'function') {
+      var rawVault = window.AndroidBridge.loadAllAppDataJson();
+      if (rawVault && rawVault.length > 2) {
+        var vaultMap = JSON.parse(rawVault);
+        if (vaultMap && typeof vaultMap === 'object') {
+          window.__klevRestoringFromNativeVault = true;
+          try {
+            Object.keys(vaultMap).forEach(function(k) {
+              var v = vaultMap[k];
+              if (!v || typeof v !== 'string') return;
+              var cur = localStorage.getItem(k);
+              if (!cur || (cur.length < 5 && v.length >= 5)) {
+                localStorage.setItem(k, v);
+              }
+            });
+          } finally {
+            window.__klevRestoringFromNativeVault = false;
+          }
+        }
+      }
+    }
+    if (!window.__klevNativeStorageHookInstalled && typeof Storage !== 'undefined' && Storage.prototype) {
+      var origSet = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(k, v) {
+        origSet.call(this, k, v);
+        try {
+          if (isUserKey(k) && !window.__klevRestoringFromNativeVault) {
+            if (window.AndroidBridge && typeof window.AndroidBridge.saveAppDataKey === 'function') {
+              window.AndroidBridge.saveAppDataKey(String(k), String(v));
+            }
+          }
+        } catch (e) {}
+      };
+      window.__klevNativeStorageHookInstalled = true;
+    }
+  } catch (e) {}
+})();
+</script>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; object-src 'none'; base-uri 'self'; worker-src 'self' blob:; child-src 'self' blob:; script-src 'self' 'unsafe-inline' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://yastatic.net https://cdn.jsdelivr.net https://appassets.androidplatform.net; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: https://klevpro.ru https://www.klevpro.ru https://xn--b1apdneg0j.xn--p1ai https://api.github.com https://klevprohbot.thorantony82.workers.dev https://*.workers.dev https://generativelanguage.googleapis.com https://text.pollinations.ai https://ia-thor.github.io https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://allorigins.hexlet.app https://*.hexlet.app https://corsproxy-seven.vercel.app https://every-origin.vercel.app https://*.vercel.app https://script.google.com https://script.googleusercontent.com https://*.yandexcloud.net https://maps.mail.ru https://overpass.kumi.systems https://overpass.private.coffee https://overpass-api.de https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://ipwho.is https://ipapi.co https://raw.githubusercontent.com https://github.com https://*.githubusercontent.com https://appassets.androidplatform.net;">
+    <meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self' https: data: blob:; script-src 'self' https://telegram.org https://yastatic.net https://cdn.jsdelivr.net 'unsafe-inline' 'sha256-pWKZ46dD0R3uv61NCqhg1MHP4J923JawuTmmWbluAow=' 'sha256-xrRTFiV369Gv/Ej459tYa+L7QQbezZMfgBS2LIQsRFE=' 'sha256-wZnFVYkkhVSUo+fUPtl94rKI/HaIucciLCBX3AmND/Q=' 'sha256-OG7YhXtKbyYnZ5GautT/oaA7nAp5wnCu8KFhe6u08fM=' 'sha256-mMPfmW4vQ76NTEc2nlAmd0q/FUXsu7+fdEJx/PpYLNc='; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Клёв ПРО 2.0">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Клёв ПРО 2.0 — Прогноз клёва рыбы по часам, Офлайн-карты и Календарь рыболова РФ</title>
+  <meta name="description" content="Почасовой прогноз клёва 115 видов рыб на 491 водоёме России. Офлайн-карты рек и глубин без интернета, подбор снастей, календарь нереста и журнал уловов.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://klevpro.ru/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Клёв ПРО 2.0">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:url" content="https://klevpro.ru/">
+  <meta property="og:title" content="Клёв ПРО 2.0 — Прогноз клёва рыбы по часам, Офлайн-карты и Календарь рыболова РФ">
+  <meta property="og:description" content="Почасовой прогноз клёва 115 видов рыб на 491 водоёме России. Офлайн-карты рек и глубин без интернета, подбор снастей, календарь нереста и журнал уловов.">
+  <meta property="og:image" content="https://klevpro.ru/icon-512.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="Клёв ПРО 2.0 — Рыболовный навигатор и прогноз клёва РФ">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Клёв ПРО 2.0 • Прогноз клёва, Офлайн-карты и Круг рыболовов РФ">
+  <meta name="twitter:description" content="Почасовой прогноз клёва 115 видов рыб, офлайн-карты 50/120 км до Z18 без интернета, закрытые экипажи и журнал уловов.">
+  <meta name="twitter:image" content="https://klevpro.ru/icon-512.png">
+  <script type="application/ld+json" id="klevSchemaOrgJsonLd">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Клёв ПРО 2.0: Круг",
+    "alternateName": "Klev PRO 2.0",
+    "url": "https://klevpro.ru/",
+    "description": "Рыболовный навигатор, почасовой научный прогноз клёва для 115 видов рыб РФ, автономные офлайн-карты Z7–Z18 для работы без связи, закрытые экипажи и сигнал SOS.",
+    "applicationCategory": "SportsApplication",
+    "operatingSystem": "Android, iOS, Windows, Web",
+    "inLanguage": "ru-RU",
+    "softwareVersion": "2.9.3-r393",
+    "contentRating": "12+",
+    "image": "https://klevpro.ru/icon-512.png",
+    "downloadUrl": "https://klevpro.ru/apk/klev-pro.apk",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "RUB"
+    }
+  }
+  </script>
+  <script src="https://telegram.org/js/telegram-web-app.js" async onload="window.__KLEV_ON_TG_SDK_LOAD__&&window.__KLEV_ON_TG_SDK_LOAD__()"></script>
+  <link rel="manifest" href="manifest.json?v=2.9.3-r393">
+  <link id="dynamicFavicon" rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.9.3-r393">
+  <link id="dynamicTouchIcon" rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.9.3-r393">
+  <script>
+    window.__KLEV_ADMIN_CONTOUR__ = false;
+    (function() {
+      try {
+        var raw = localStorage.getItem('klev_pro_state_v2.0');
+        var saved = raw ? JSON.parse(raw).theme : 'auto';
+        var hr = new Date().getHours();
+        var eff = saved === 'auto'
+          ? ((hr >= 7 && hr < 20) ? 'light' : 'dark')
+          : (['dark', 'light', 'contrast'].indexOf(saved) !== -1 ? saved : 'dark');
+        document.documentElement.setAttribute('data-theme', eff);
+        document.documentElement.setAttribute('data-theme-mode', saved || 'auto');
+        var parsedSt = raw ? JSON.parse(raw) : null;
+        var lgOn = (!parsedSt || parsedSt.liquidGlass !== false);
+        document.documentElement.setAttribute('data-liquid-glass', lgOn ? '1' : '0');
+      } catch (e) {}
+
+      try {
+        var host = (window.location && window.location.hostname ? window.location.hostname : '').toLowerCase();
+        var ua = navigator.userAgent || '';
+        var isApkWebView = host.indexOf('androidplatform.net') !== -1 || /;\s*wv\)|KlevProAPK/i.test(ua);
+        var isTma = Boolean(
+          (window.Telegram && window.Telegram.WebApp && (window.Telegram.WebApp.initData || (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== 'unknown'))) ||
+          window.location.hash.indexOf('tgWebAppData') !== -1 ||
+          window.location.search.indexOf('tgWebAppStartParam') !== -1 ||
+          window.location.search.indexOf('tg_city=') !== -1 ||
+          window.location.search.indexOf('tg_fish=') !== -1 || window.location.search.indexOf('tma=1') !== -1
+        );
+        if (isApkWebView) document.documentElement.setAttribute('data-apk-webview', '1');
+        if (isTma) { document.documentElement.setAttribute('data-tg-webapp', '1'); document.documentElement.setAttribute('data-tg-miniapp', '1'); }
+
+        var isStandalone = isApkWebView || isTma || (window.matchMedia && (
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.matchMedia('(display-mode: fullscreen)').matches ||
+          window.matchMedia('(display-mode: minimal-ui)').matches
+        )) || window.navigator.standalone === true || (document.referrer && document.referrer.indexOf('android-app://') !== -1);
+        if (isStandalone) {
+          localStorage.setItem('klev_pro_pwa_installed', '1');
+        }
+        if (isStandalone || localStorage.getItem('klev_pro_pwa_installed') === '1') {
+          document.documentElement.setAttribute('data-pwa-installed', '1');
+        }
+
+        window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__ = function() {
+          try {
+            if (window.__KLEV_ADMIN_CONTOUR__ === true) { document.documentElement.setAttribute('data-admin-contour', '1'); return false; }
+            var search = (window.location && window.location.search) ? window.location.search : '';
+            if (/[?&]desktop=1\b/i.test(search) || window.__KLEV_MAP_UI_OVERRIDE__ === 'desktop') return true;
+            if (/[?&]mobile=1\b/i.test(search) || window.__KLEV_MAP_UI_OVERRIDE__ === 'mobile') return false;
+            var savedMode = '';
+            try { savedMode = localStorage.getItem('klev_ui_layout_mode') || ''; } catch (_e) {}
+            if (savedMode === 'desktop') return true;
+            if (savedMode === 'mobile') return false;
+            var hName = (window.location && window.location.hostname ? window.location.hostname : '').toLowerCase();
+            var uAgent = navigator.userAgent || '';
+            var inApk = hName.indexOf('androidplatform.net') !== -1 || /;\s*wv\)|KlevProAPK/i.test(uAgent) || typeof window.AndroidBridge !== 'undefined';
+            var inTma = Boolean(
+              (window.Telegram && window.Telegram.WebApp && (window.Telegram.WebApp.initData || (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== 'unknown'))) ||
+              (window.location && window.location.hash && window.location.hash.indexOf('tgWebAppData') !== -1) ||
+              search.indexOf('tgWebAppStartParam') !== -1 || search.indexOf('tma=1') !== -1
+            );
+            if (inApk || inTma) return false;
+            var hasMobileOrTabletUa = /\b(Android|iPhone|iPad|iPod|Mobile|Tablet|Windows Phone|BlackBerry|Opera Mini|IEMobile)\b/i.test(uAgent);
+            if (hasMobileOrTabletUa) return false;
+            var vw = window.innerWidth || document.documentElement.clientWidth || (window.screen && window.screen.width) || 1024;
+            return vw >= 768;
+          } catch (_err) {
+            return false;
+          }
+        };
+
+        window.__KLEV_SYNC_DESKTOP_WEB_ATTR__ = function() {
+          var isDesk = window.__KLEV_COMPUTE_DESKTOP_WEB_MODE__();
+          document.documentElement.setAttribute('data-desktop-web', isDesk ? '1' : '0');
+          /* Нативный viewport сохраняется без принудительного initial-scale=0.8 для свободного скролла и свайпов */
+          return isDesk;
+        };
+        window.__KLEV_SYNC_DESKTOP_WEB_ATTR__();
+      } catch (e) {}
+
+      try {
+        var hostNow = (window.location && window.location.hostname ? window.location.hostname : '').toLowerCase();
+        var uaNow = navigator.userAgent || '';
+        var inApkNow = hostNow.indexOf('androidplatform.net') !== -1 || /;\s*wv\)|KlevProAPK/i.test(uaNow) || typeof window.AndroidBridge !== 'undefined';
+        if (inApkNow && 'serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function(regs) {
+            regs.forEach(function(r) { r.unregister(); });
+          }).catch(function() {});
+        }
+        var MIGRATION_KEY = 'klev_pro_migrated_v293_r393_clean';
+        var needCleanMigration = localStorage.getItem(MIGRATION_KEY) !== '1';
+        if (localStorage.getItem(MIGRATION_KEY) !== '1') {
+          try { var prevRel = localStorage.getItem('klev_pro_release_v2.0'); if (prevRel) localStorage.setItem('klev_pro_pre_migration_release_v2', prevRel); } catch (e) {}
+          try {
+            localStorage.removeItem('klev_vision_ai_cache_v258_direct');
+            localStorage.removeItem('klev_pro_v258_waters_cache');
+            localStorage.removeItem('klev_pro_weather_v2.0');
+            localStorage.removeItem('klev_pro_geo_weather_archive_v2');
+            var activeMod = localStorage.getItem('klev_gemini_active_model_v2') || '';
+            if (/gemini-3\.[5678]/i.test(activeMod)) {
+              localStorage.setItem('klev_gemini_active_model_v2', 'gemini-2.5-flash');
+            }
+            var stRaw = localStorage.getItem('klev_pro_state_v2.0');
+            if (stRaw) {
+              var stObj = JSON.parse(stRaw);
+              stObj.onlyFavoritesFilter = false;
+              stObj.fishGroup = 'all';
+              stObj.fishSearch = '';
+              stObj.nearbyWaters = [];
+              stObj.nearbyPlaces = [];
+              localStorage.setItem('klev_pro_state_v2.0', JSON.stringify(stObj));
+            }
+          } catch (e) {}
+        }
+        if ((inApkNow || localStorage.getItem(MIGRATION_KEY) !== '1') && 'caches' in window) {
+          caches.keys().then(function(keys) {
+            return Promise.all(
+              keys.map(function(k) { return (k === 'klev-bg-notify-state-v1' || String(k).indexOf('klev-pro-v2.9.3-') !== -1) ? Promise.resolve() : caches.delete(k); })
+            );
+          }).then(function() {
+            localStorage.setItem(MIGRATION_KEY, '1');
+          }).catch(function() {});
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/tokens.css?v=2.9.3-r393">
+  <link rel="stylesheet" href="css/base.css?v=2.9.3-r393">
+  <link rel="stylesheet" href="css/components.css?v=2.9.3-r393">
+  <link rel="stylesheet" href="css/desktop-liquid-glass.css?v=2.9.3-r393" id="klevDesktopLiquidGlassStylesheet">
+  <link rel="stylesheet" href="css/layout.css?v=2.9.3-r393">
+  <link rel="stylesheet" href="css/app-core.css?v=2.9.3-r393" id="klevCoreBundledCssLink">
+  <script>
+    (function() {
+      var LEAFLET_CACHE_KEY = 'klev_cached_leaflet_194_js';
+      var cssUrls = [
+        { url: 'https://yastatic.net/s3/front-maps-static/leaflet/1.9.4/leaflet.css', sri: '' },
+        { url: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css', sri: 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=' }
+      ];
+      var jsUrls = [
+        { url: 'https://yastatic.net/s3/front-maps-static/leaflet/1.9.4/leaflet.js', sri: '' },
+        { url: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', sri: 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=' }
+      ];
+
+      function notifyMapReady() {
+        var box = document.getElementById('mapBox');
+        if (box && box.offsetParent !== null && box.clientWidth >= 40 && typeof window.__KLEV_RENDER_MAP__ === 'function') {
+          window.__KLEV_RENDER_MAP__(box);
+        }
+      }
+
+      // Автономное встроенное ядро Leaflet 1.9.4 (EPSG:3395 + EPSG:3857) для работы в авиарежиме без сети и без CDN
+      function installOfflineLeafletEngine() {
+        if (typeof window.L !== 'undefined') return;
+        var E_WGS84 = 0.08181919084262149;
+        var R_MAJOR = 6378137;
+        function clampLat(lat) { return Math.max(-85.051128, Math.min(85.051128, Number(lat) || 0)); }
+        function project3395(latlng) {
+          var d = Math.PI / 180;
+          var lat = clampLat(latlng.lat);
+          var lon = Number(latlng.lng != null ? latlng.lng : latlng.lon) || 0;
+          var phi = lat * d;
+          var sinPhi = Math.sin(phi);
+          var con = E_WGS84 * sinPhi;
+          var ts = Math.tan(Math.PI / 4 - phi / 2) / Math.pow((1 - con) / (1 + con), E_WGS84 / 2);
+          var y = -R_MAJOR * Math.log(Math.max(ts, 1e-12));
+          return { x: R_MAJOR * lon * d, y: y };
+        }
+        function unproject3395(pt) {
+          var d = 180 / Math.PI;
+          var lon = (pt.x / R_MAJOR) * d;
+          var ts = Math.exp(-pt.y / R_MAJOR);
+          var phi = Math.PI / 2 - 2 * Math.atan(ts);
+          for (var i = 0; i < 5; i++) {
+            var sinPhi = Math.sin(phi);
+            var con = E_WGS84 * sinPhi;
+            phi = Math.PI / 2 - 2 * Math.atan(ts * Math.pow((1 - con) / (1 + con), E_WGS84 / 2));
+          }
+          return { lat: phi * d, lng: lon };
+        }
+        var scale3395 = 0.5 / (Math.PI * R_MAJOR);
+        var CRS_EPSG3395 = {
+          code: 'EPSG:3395',
+          projection: { project: project3395, unproject: unproject3395 },
+          latLngToPoint: function(latlng, zoom) {
+            var p = project3395(latlng);
+            var s = 256 * Math.pow(2, zoom);
+            return { x: s * (scale3395 * p.x + 0.5), y: s * (-scale3395 * p.y + 0.5) };
+          },
+          pointToLatLng: function(pt, zoom) {
+            var s = 256 * Math.pow(2, zoom);
+            var x = (pt.x / s - 0.5) / scale3395;
+            var y = (0.5 - pt.y / s) / scale3395;
+            return unproject3395({ x: x, y: y });
+          }
+        };
+        function makeLatLng(a, b) {
+          if (!a) return { lat: 0, lng: 0 };
+          if (Array.isArray(a)) return { lat: Number(a[0]) || 0, lng: Number(a[1]) || 0 };
+          if (typeof a === 'object') return { lat: Number(a.lat) || 0, lng: Number(a.lng != null ? a.lng : a.lon) || 0 };
+          return { lat: Number(a) || 0, lng: Number(b) || 0 };
+        }
+        function makeBounds(a, b) {
+          var pts = [];
+          function addPt(p) {
+            if (!p) return;
+            if (Array.isArray(p) && Array.isArray(p[0])) { p.forEach(addPt); return; }
+            pts.push(makeLatLng(p));
+          }
+          if (Array.isArray(a) && !b) addPt(a); else { addPt(a); addPt(b); }
+          var s = 90, n = -90, w = 180, e = -180;
+          pts.forEach(function(p) {
+            if (p.lat < s) s = p.lat;
+            if (p.lat > n) n = p.lat;
+            if (p.lng < w) w = p.lng;
+            if (p.lng > e) e = p.lng;
+          });
+          if (!pts.length) { s = 55; n = 65; w = 65; e = 80; }
+          return {
+            getSouth: function() { return s; },
+            getNorth: function() { return n; },
+            getWest: function() { return w; },
+            getEast: function() { return e; },
+            getCenter: function() { return { lat: (s + n) / 2, lng: (w + e) / 2 }; },
+            isValid: function() { return pts.length > 0; }
+          };
+        }
+        function BaseTileLayer(urlTemplate, options) {
+          this._url = urlTemplate || '';
+          this.options = Object.assign({ maxZoom: 18, minZoom: 3, subdomains: ['1','2','3','4'], className: '' }, options || {});
+          this._map = null;
+          this._container = null;
+        }
+        BaseTileLayer.prototype.getTileUrl = function(coords) {
+          var subs = this.options.subdomains || ['1'];
+          var sub = subs[Math.abs(coords.x + coords.y) % subs.length] || '1';
+          return String(this._url || '')
+            .replace('{s}', sub)
+            .replace('{z}', String(coords.z))
+            .replace('{x}', String(coords.x))
+            .replace('{y}', String(coords.y));
+        };
+        BaseTileLayer.prototype._tileOnLoad = function(done, tile) {
+          tile.classList.add('leaflet-tile-loaded');
+          if (typeof done === 'function') done(null, tile);
+        };
+        BaseTileLayer.prototype._tileOnError = function(done, tile, e) {
+          if (typeof done === 'function') done(e, tile);
+        };
+        BaseTileLayer.prototype.createTile = function(coords, done) {
+          var self = this;
+          var tile = document.createElement('img');
+          tile.className = 'leaflet-tile ' + (this.options.className || '');
+          tile.onload = function() { self._tileOnLoad(done, tile); };
+          tile.onerror = function(e) { self._tileOnError(done, tile, e); };
+          tile.src = this.getTileUrl(coords);
+          return tile;
+        };
+        BaseTileLayer.prototype.addTo = function(map) {
+          if (map && typeof map.addLayer === 'function') map.addLayer(this);
+          return this;
+        };
+        BaseTileLayer.prototype._pruneOldZoomTiles = function(curZ) {
+          if (!this._tiles) return;
+          var keys = Object.keys(this._tiles);
+          var keptUnderlay = 0;
+          for (var i = 0; i < keys.length; i++) {
+            var entry = this._tiles[keys[i]];
+            if (entry && entry.z !== curZ) {
+              var isWarmUnderlay = this._isTilePainted(entry.el) && entry.z < curZ && (curZ - entry.z) <= 2 && keptUnderlay < 24;
+              if (isWarmUnderlay) {
+                keptUnderlay++;
+                entry.el.style.zIndex = '1';
+                entry.el.style.visibility = 'visible';
+                entry.el.style.opacity = '1';
+              } else {
+                if (entry.el && entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+                delete this._tiles[keys[i]];
+              }
+            }
+          }
+        };
+        BaseTileLayer.prototype.redraw = function() {
+          if (this._tiles) {
+            Object.keys(this._tiles).forEach(function(k) {
+              var e = this._tiles[k];
+              if (e && e.el && e.el.parentNode) e.el.parentNode.removeChild(e.el);
+            }, this);
+          }
+          this._tiles = {};
+          this._lastZoom = null;
+          if (this._zoomPruneTimer) { clearTimeout(this._zoomPruneTimer); this._zoomPruneTimer = null; }
+          if (this._container) this._container.innerHTML = '';
+          this._renderTiles();
+          return this;
+        };
+        BaseTileLayer.prototype._isTilePainted = function(el) {
+          return Boolean(el && (el.classList.contains('leaflet-tile-loaded') || (el.complete && el.naturalWidth > 0)));
+        };
+        BaseTileLayer.prototype._areCurrentZoomTilesLoaded = function(cz) {
+          if (!this._tiles) return false;
+          var total = 0, loaded = 0;
+          var ks = Object.keys(this._tiles);
+          for (var i = 0; i < ks.length; i++) {
+            var en = this._tiles[ks[i]];
+            if (en && en.z === cz && en.el) {
+              total++;
+              if (this._isTilePainted(en.el)) loaded++;
+            }
+          }
+          return total > 0 && loaded === total;
+        };
+        BaseTileLayer.prototype._renderTiles = function() {
+          if (!this._map || !this._container) return;
+          var self = this;
+          var map = this._map;
+          var z = Math.round(map._zoom);
+          var size = map.getSize();
+          var centerPt = map.options.crs.latLngToPoint(map._center, z);
+          var halfW = size.x / 2, halfH = size.y / 2;
+          var minPxX = centerPt.x - halfW, maxPxX = centerPt.x + halfW;
+          var minPxY = centerPt.y - halfH, maxPxY = centerPt.y + halfH;
+          var xMin = Math.floor(minPxX / 256), xMax = Math.floor(maxPxX / 256);
+          var yMin = Math.floor(minPxY / 256), yMax = Math.floor(maxPxY / 256);
+          if (!this._tiles) this._tiles = {};
+          var zoomChanged = (this._lastZoom !== null && this._lastZoom !== undefined && this._lastZoom !== z);
+          this._lastZoom = z;
+
+          // Reposition existing tiles (including scaled underlay tiles from previous zoom so map never flashes blank!)
+          var existingKeys = Object.keys(this._tiles);
+          for (var ei = 0; ei < existingKeys.length; ei++) {
+            var k = existingKeys[ei];
+            var entry = this._tiles[k];
+            if (!entry || !entry.el) continue;
+            if (entry.z === z) {
+              if (entry.x < xMin - 1 || entry.x > xMax + 1 || entry.y < yMin - 1 || entry.y > yMax + 1) {
+                if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+                delete this._tiles[k];
+              } else {
+                entry.el.style.left = Math.round(entry.x * 256 - minPxX) + 'px';
+                entry.el.style.top = Math.round(entry.y * 256 - minPxY) + 'px';
+                entry.el.style.width = '256px';
+                entry.el.style.height = '256px';
+                entry.el.style.zIndex = '2';
+              }
+            } else {
+              // Keep loaded underlay tile scaled to current zoom until new Z* tiles finish painting
+              if (!this._isTilePainted(entry.el) || Math.abs(z - entry.z) > 10) {
+                if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+                delete this._tiles[k];
+              } else {
+                var scale = Math.pow(2, z - entry.z);
+                var scaledSize = Math.ceil(256 * scale) + 1;
+                var sx = Math.floor(entry.x * 256 * scale - minPxX);
+                var sy = Math.floor(entry.y * 256 * scale - minPxY);
+                if (sx > size.x + 256 || sy > size.y + 256 || sx + scaledSize < -256 || sy + scaledSize < -256) {
+                  if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
+                  delete this._tiles[k];
+                } else {
+                  entry.el.style.left = sx + 'px';
+                  entry.el.style.top = sy + 'px';
+                  entry.el.style.width = scaledSize + 'px';
+                  entry.el.style.height = scaledSize + 'px';
+                  entry.el.style.zIndex = '1';
+                  entry.el.style.visibility = 'visible';
+                  entry.el.style.opacity = '1';
+                }
+              }
+            }
+          }
+
+          for (var tx = xMin; tx <= xMax; tx++) {
+            for (var ty = yMin; ty <= yMax; ty++) {
+              var key = z + ':' + tx + ':' + ty;
+              var curEntry = this._tiles[key];
+              if (curEntry && curEntry.el) {
+                curEntry.el.style.left = Math.round(tx * 256 - minPxX) + 'px';
+                curEntry.el.style.top = Math.round(ty * 256 - minPxY) + 'px';
+                curEntry.el.style.width = '256px';
+                curEntry.el.style.height = '256px';
+                curEntry.el.style.zIndex = '2';
+                continue;
+              }
+              (function(cx, cy, cz, ckey) {
+                var coords = { x: cx, y: cy, z: cz };
+                var tile = self.createTile(coords, function(err, t) {
+                  if (t) t.classList.add('leaflet-tile-loaded');
+                  if (self._lastZoom === cz && self._areCurrentZoomTilesLoaded(cz)) {
+                    self._pruneOldZoomTiles(cz);
+                  }
+                });
+                tile.classList.add('leaflet-tile');
+                tile.style.left = Math.round(cx * 256 - minPxX) + 'px';
+                tile.style.top = Math.round(cy * 256 - minPxY) + 'px';
+                tile.style.width = '256px';
+                tile.style.height = '256px';
+                tile.style.zIndex = '2';
+                self._tiles[ckey] = { el: tile, x: cx, y: cy, z: cz };
+                self._container.appendChild(tile);
+              })(tx, ty, z, key);
+            }
+          }
+
+          if (zoomChanged) {
+            if (this._zoomPruneTimer) clearTimeout(this._zoomPruneTimer);
+            this._zoomPruneTimer = setTimeout(function() {
+              self._zoomPruneTimer = null;
+              var cz = self._lastZoom;
+              if (!self._tiles) return;
+              var total = 0, loaded = 0;
+              var ks = Object.keys(self._tiles);
+              for (var ii = 0; ii < ks.length; ii++) {
+                var en = self._tiles[ks[ii]];
+                if (en && en.z === cz && en.el) {
+                  total++;
+                  if (self._isTilePainted(en.el)) loaded++;
+                }
+              }
+              if (total > 0 && loaded >= Math.ceil(total * 0.5)) {
+                self._pruneOldZoomTiles(cz);
+              }
+            }, 4500);
+          } else if (this._areCurrentZoomTilesLoaded(z)) {
+            this._pruneOldZoomTiles(z);
+          }
+        };
+        BaseTileLayer.extend = function(proto) {
+          function SubLayer(url, opts) { BaseTileLayer.call(this, url, opts); }
+          SubLayer.prototype = Object.create(BaseTileLayer.prototype);
+          Object.assign(SubLayer.prototype, proto || {});
+          SubLayer.prototype.constructor = SubLayer;
+          return SubLayer;
+        };
+
+        function LayerGroup(layers) {
+          this._layers = Array.isArray(layers) ? layers.slice() : [];
+          this._map = null;
+        }
+        LayerGroup.prototype.addTo = function(map) { map.addLayer(this); return this; };
+        LayerGroup.prototype.addLayer = function(lyr) {
+          if (!lyr) return this;
+          this._layers.push(lyr);
+          if (this._map) lyr.addTo(this._map);
+          return this;
+        };
+        LayerGroup.prototype.clearLayers = function() {
+          var m = this._map;
+          this._layers.forEach(function(l) { if (m) m.removeLayer(l); });
+          this._layers = [];
+          return this;
+        };
+
+        function Marker(latlng, options) {
+          this._latlng = makeLatLng(latlng);
+          this.options = options || {};
+          this._el = null;
+          this._map = null;
+          this._popupHtml = '';
+          this._handlers = {};
+        }
+        Marker.prototype.addTo = function(map) { map.addLayer(this); return this; };
+        Marker.prototype.getLatLng = function() { return this._latlng; };
+        Marker.prototype.setLatLng = function(ll) { this._latlng = makeLatLng(ll); if (this._map) this._updatePos(); return this; };
+        Marker.prototype.setIcon = function(ic) { this.options.icon = ic; if (this._map) this._render(); return this; };
+        Marker.prototype.setZIndexOffset = function() { return this; };
+        Marker.prototype.bindPopup = function(html) { this._popupHtml = html; return this; };
+        Marker.prototype.openPopup = function() { if (this._map && this._popupHtml) this._map._showPopup(this._latlng, this._popupHtml); return this; };
+        Marker.prototype.on = function(ev, fn) { (this._handlers[ev] = this._handlers[ev] || []).push(fn); return this; };
+        Marker.prototype._render = function() {
+          if (!this._map) return;
+          if (!this._el) {
+            this._el = document.createElement('div');
+            this._el.className = 'leaflet-marker-icon leaflet-div-icon';
+            var self = this;
+            this._el.addEventListener('click', function(e) {
+              e.stopPropagation();
+              if (self._popupHtml) self.openPopup();
+              (self._handlers.click || []).forEach(function(fn) { fn({ latlng: self._latlng, target: self }); });
+            });
+            this._map._markerPane.appendChild(this._el);
+          }
+          if (this.options.icon && this.options.icon.options && this.options.icon.options.html) {
+            this._el.innerHTML = this.options.icon.options.html;
+          } else {
+            this._el.innerHTML = '<div style="width:14px;height:14px;border-radius:50%;background:#38bdf8;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.5);"></div>';
+          }
+          this._updatePos();
+        };
+        Marker.prototype._updatePos = function() {
+          if (!this._map || !this._el) return;
+          var pt = this._map.latLngToContainerPoint(this._latlng);
+          var anc = (this.options.icon && this.options.icon.options && this.options.icon.options.iconAnchor) || [7, 7];
+          this._el.style.transform = 'translate3d(' + Math.round(pt.x - anc[0]) + 'px,' + Math.round(pt.y - anc[1]) + 'px,0)';
+        };
+
+        function VectorShape(type, coords, options) {
+          this._type = type;
+          this._coords = coords;
+          this.options = options || {};
+          this._map = null;
+          this._popupHtml = '';
+          this._handlers = {};
+        }
+        VectorShape.prototype.addTo = function(map) { map.addLayer(this); return this; };
+        VectorShape.prototype.bindPopup = function(html) { this._popupHtml = html; return this; };
+        VectorShape.prototype.openPopup = function() {
+          if (!this._map || !this._popupHtml) return this;
+          var b = this.getBounds();
+          this._map._showPopup(b.getCenter(), this._popupHtml);
+          return this;
+        };
+        VectorShape.prototype.on = function(ev, fn) { (this._handlers[ev] = this._handlers[ev] || []).push(fn); return this; };
+        VectorShape.prototype.getBounds = function() { return makeBounds(this._coords); };
+        VectorShape.prototype.setLatLngs = function(coords) { this._coords = coords; if (this._map) this._map._renderVectors(); return this; };
+
+        function OfflineMap(el, options) {
+          var self = this;
+          this._container = typeof el === 'string' ? document.getElementById(el) : el;
+          this.options = Object.assign({ crs: CRS_EPSG3395, center: [61.25, 73.40], zoom: 10 }, options || {});
+          this._center = makeLatLng(this.options.center);
+          this._zoom = Number(this.options.zoom) || 10;
+          this._handlers = {};
+          this._tileLayers = [];
+          this._markers = [];
+          this._vectors = [];
+          this._customPanes = {};
+          this.attributionControl = { setPrefix: function() { return this; }, addAttribution: function() { return this; } };
+
+          this._container.classList.add('leaflet-container');
+          this._container.innerHTML = '';
+          this._tilePane = document.createElement('div');
+          this._tilePane.className = 'leaflet-pane leaflet-tile-pane';
+          this._overlayPane = document.createElement('div');
+          this._overlayPane.className = 'leaflet-pane leaflet-overlay-pane';
+          this._svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          this._overlayPane.appendChild(this._svg);
+          this._markerPane = document.createElement('div');
+          this._markerPane.className = 'leaflet-pane leaflet-marker-pane';
+          this._popupPane = document.createElement('div');
+          this._popupPane.className = 'leaflet-pane leaflet-popup-pane';
+          this._container.appendChild(this._tilePane);
+          this._container.appendChild(this._overlayPane);
+          this._container.appendChild(this._markerPane);
+          this._container.appendChild(this._popupPane);
+
+          var zoomCtrl = document.createElement('div');
+          zoomCtrl.className = 'leaflet-top leaflet-left';
+          zoomCtrl.innerHTML = '<div class="leaflet-control leaflet-control-zoom"><a role="button" data-z="1" title="Приблизить">+</a><a role="button" data-z="-1" title="Отдалить">−</a></div>';
+          zoomCtrl.querySelectorAll('a').forEach(function(a) {
+            a.addEventListener('click', function(e) {
+              e.stopPropagation();
+              var dz = parseInt(a.getAttribute('data-z'), 10) || 0;
+              self.setZoom(Math.max(3, Math.min(18, self._zoom + dz)));
+            });
+          });
+          this._container.appendChild(zoomCtrl);
+
+          var dragging = false, startX = 0, startY = 0, moved = false;
+          this._draggingEnabled = true;
+          this.dragging = {
+            enable: function() { self._draggingEnabled = true; },
+            disable: function() { self._draggingEnabled = false; dragging = false; }
+          };
+          function onDown(cx, cy) { if (!self._draggingEnabled) return; dragging = true; moved = false; startX = cx; startY = cy; }
+          function onMove(cx, cy) {
+            if (!dragging) return;
+            var dx = cx - startX, dy = cy - startY;
+            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+            if (moved) {
+              startX = cx; startY = cy;
+              var rotDeg = Number(window.__KLEV_MAP_ROT_CUR_DEG__ || 0);
+              var rad = (-rotDeg * Math.PI) / 180;
+              var rx = dx * Math.cos(rad) - dy * Math.sin(rad);
+              var ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+              var cpt = self.options.crs.latLngToPoint(self._center, self._zoom);
+              self._center = self.options.crs.pointToLatLng({ x: cpt.x - rx, y: cpt.y - ry }, self._zoom);
+              self._redrawAll();
+            }
+          }
+          function onUp(cx, cy, ev) {
+            if (!dragging) return;
+            dragging = false;
+            if (!moved && ev) {
+              var rect = self._container.getBoundingClientRect();
+              var ll = self.containerPointToLatLng({ x: cx - rect.left, y: cy - rect.top });
+              self._popupPane.innerHTML = '';
+              (self._handlers.click || []).forEach(function(fn) { fn({ latlng: ll }); });
+            } else if (moved) {
+              (self._handlers.moveend || []).forEach(function(fn) { fn({}); });
+            }
+          }
+          this._container.addEventListener('mousedown', function(e) { onDown(e.clientX, e.clientY); });
+          window.addEventListener('mousemove', function(e) { onMove(e.clientX, e.clientY); });
+          window.addEventListener('mouseup', function(e) { onUp(e.clientX, e.clientY, e); });
+          this._container.addEventListener('touchstart', function(e) { if (e.touches[0]) onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+          this._container.addEventListener('touchmove', function(e) { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+          this._container.addEventListener('touchend', function(e) { var t = e.changedTouches[0]; if (t) onUp(t.clientX, t.clientY, e); });
+        }
+        OfflineMap.prototype.getPane = function(name) {
+          if (name === 'tilePane') return this._tilePane;
+          if (name === 'markerPane') return this._markerPane;
+          if (name === 'popupPane') return this._popupPane;
+          if (this._customPanes && this._customPanes[name]) return this._customPanes[name];
+          return this._overlayPane;
+        };
+        OfflineMap.prototype.createPane = function(name) {
+          if (!this._customPanes[name]) {
+            var p = document.createElement('div');
+            p.className = 'leaflet-pane';
+            this._container.appendChild(p);
+            this._customPanes[name] = p;
+          }
+          return this._customPanes[name];
+        };
+        OfflineMap.prototype.remove = function() {
+          this._tileLayers = [];
+          this._markers = [];
+          this._vectors = [];
+          if (this._container) this._container.innerHTML = '';
+        };
+        OfflineMap.prototype.getSize = function() {
+          return { x: this._container.clientWidth || window.innerWidth || 412, y: this._container.clientHeight || window.innerHeight || 850 };
+        };
+        OfflineMap.prototype.getCenter = function() { return this._center; };
+        OfflineMap.prototype.getZoom = function() { return this._zoom; };
+        OfflineMap.prototype.setZoom = function(z) {
+          this._zoom = Math.max(3, Math.min(18, Math.round(Number(z) || 10)));
+          this._redrawAll();
+          (this._handlers.zoomend || []).forEach(function(fn) { fn({}); });
+          return this;
+        };
+        OfflineMap.prototype.setView = function(center, zoom) {
+          this._center = makeLatLng(center);
+          if (zoom != null) this._zoom = Math.max(3, Math.min(18, Math.round(Number(zoom) || this._zoom)));
+          this._redrawAll();
+          (this._handlers.zoomend || []).forEach(function(fn) { fn({}); });
+          (this._handlers.moveend || []).forEach(function(fn) { fn({}); });
+          return this;
+        };
+        OfflineMap.prototype.flyTo = function(center, zoom) { return this.setView(center, zoom); };
+        OfflineMap.prototype.fitBounds = function(bounds) {
+          var b = bounds && typeof bounds.getCenter === 'function' ? bounds : makeBounds(bounds);
+          return this.setView(b.getCenter(), this._zoom);
+        };
+        OfflineMap.prototype.invalidateSize = function() { this._redrawAll(); return this; };
+        OfflineMap.prototype.on = function(ev, fn) {
+          ev.split(/\s+/).forEach(function(k) {
+            if (k) (this._handlers[k] = this._handlers[k] || []).push(fn);
+          }, this);
+          return this;
+        };
+        OfflineMap.prototype.off = function(ev) { if (ev) delete this._handlers[ev]; return this; };
+        OfflineMap.prototype.latLngToContainerPoint = function(ll) {
+          var size = this.getSize();
+          var cPt = this.options.crs.latLngToPoint(this._center, this._zoom);
+          var pPt = this.options.crs.latLngToPoint(makeLatLng(ll), this._zoom);
+          return { x: pPt.x - cPt.x + size.x / 2, y: pPt.y - cPt.y + size.y / 2 };
+        };
+        OfflineMap.prototype.containerPointToLatLng = function(pt) {
+          var size = this.getSize();
+          var cPt = this.options.crs.latLngToPoint(this._center, this._zoom);
+          var px = Array.isArray(pt) ? (Number(pt[0]) || 0) : (Number(pt && pt.x) || 0);
+          var py = Array.isArray(pt) ? (Number(pt[1]) || 0) : (Number(pt && pt.y) || 0);
+          return this.options.crs.pointToLatLng({ x: cPt.x + px - size.x / 2, y: cPt.y + py - size.y / 2 }, this._zoom);
+        };
+        OfflineMap.prototype.panBy = function(offset) {
+          var dx = Array.isArray(offset) ? (Number(offset[0]) || 0) : (Number(offset && offset.x) || 0);
+          var dy = Array.isArray(offset) ? (Number(offset[1]) || 0) : (Number(offset && offset.y) || 0);
+          var cpt = this.options.crs.latLngToPoint(this._center, this._zoom);
+          this._center = this.options.crs.pointToLatLng({ x: cpt.x + dx, y: cpt.y + dy }, this._zoom);
+          this._redrawAll();
+          return this;
+        };
+        OfflineMap.prototype.hasLayer = function(lyr) {
+          return this._markers.indexOf(lyr) !== -1 || this._vectors.indexOf(lyr) !== -1 || this._tileLayers.indexOf(lyr) !== -1;
+        };
+        OfflineMap.prototype.getBounds = function() {
+          var size = this.getSize();
+          var nw = this.containerPointToLatLng({ x: 0, y: 0 });
+          var se = this.containerPointToLatLng({ x: size.x, y: size.y });
+          return makeBounds(nw, se);
+        };
+        OfflineMap.prototype.addLayer = function(lyr) {
+          if (!lyr) return this;
+          if (lyr instanceof LayerGroup) {
+            lyr._map = this;
+            lyr._layers.forEach(function(sub) { this.addLayer(sub); }, this);
+            return this;
+          }
+          if (lyr instanceof BaseTileLayer) {
+            lyr._map = this;
+            var tc = document.createElement('div');
+            tc.className = 'leaflet-layer';
+            this._tilePane.appendChild(tc);
+            lyr._container = tc;
+            this._tileLayers.push(lyr);
+            lyr._renderTiles();
+            return this;
+          }
+          if (lyr instanceof Marker) {
+            lyr._map = this;
+            this._markers.push(lyr);
+            lyr._render();
+            return this;
+          }
+          if (lyr instanceof VectorShape) {
+            lyr._map = this;
+            this._vectors.push(lyr);
+            this._renderVectors();
+            return this;
+          }
+          return this;
+        };
+        OfflineMap.prototype.removeLayer = function(lyr) {
+          if (!lyr) return this;
+          if (lyr instanceof LayerGroup) {
+            lyr._layers.forEach(function(sub) { this.removeLayer(sub); }, this);
+            lyr._map = null;
+            return this;
+          }
+          if (lyr instanceof BaseTileLayer) {
+            if (lyr._zoomPruneTimer) { clearTimeout(lyr._zoomPruneTimer); lyr._zoomPruneTimer = null; }
+            lyr._tiles = {}; lyr._lastZoom = null;
+            if (lyr._container && lyr._container.parentNode) lyr._container.parentNode.removeChild(lyr._container);
+            this._tileLayers = this._tileLayers.filter(function(x) { return x !== lyr; });
+            return this;
+          }
+          if (lyr instanceof Marker) {
+            if (lyr._el && lyr._el.parentNode) lyr._el.parentNode.removeChild(lyr._el);
+            this._markers = this._markers.filter(function(x) { return x !== lyr; });
+            return this;
+          }
+          if (lyr instanceof VectorShape) {
+            this._vectors = this._vectors.filter(function(x) { return x !== lyr; });
+            this._renderVectors();
+            return this;
+          }
+          return this;
+        };
+        OfflineMap.prototype._showPopup = function(ll, html) {
+          var pt = this.latLngToContainerPoint(ll);
+          this._popupPane.innerHTML = '<div class="leaflet-popup" style="left:' + Math.max(8, Math.min(this.getSize().x - 210, Math.round(pt.x - 100))) + 'px;top:' + Math.max(8, Math.round(pt.y - 90)) + 'px;"><div class="leaflet-popup-content-wrapper"><div class="leaflet-popup-content">' + html + '</div></div></div>';
+        };
+        OfflineMap.prototype._renderVectors = function() {
+          var size = this.getSize();
+          this._svg.setAttribute('width', String(size.x));
+          this._svg.setAttribute('height', String(size.y));
+          this._svg.innerHTML = '';
+          var self = this;
+          this._vectors.forEach(function(v) {
+            if (v._type === 'rect' || v._type === 'poly' || v._type === 'line') {
+              var pts = [];
+              if (v._type === 'rect') {
+                var b = makeBounds(v._coords);
+                pts = [
+                  { lat: b.getNorth(), lng: b.getWest() },
+                  { lat: b.getNorth(), lng: b.getEast() },
+                  { lat: b.getSouth(), lng: b.getEast() },
+                  { lat: b.getSouth(), lng: b.getWest() }
+                ];
+              } else {
+                var raw = Array.isArray(v._coords[0]) && Array.isArray(v._coords[0][0]) ? v._coords[0] : v._coords;
+                pts = (raw || []).map(makeLatLng);
+              }
+              var isLine = v._type === 'line';
+              var polyEl = document.createElementNS('http://www.w3.org/2000/svg', isLine ? 'polyline' : 'polygon');
+              polyEl.setAttribute('points', pts.map(function(p) { var cp = self.latLngToContainerPoint(p); return Math.round(cp.x) + ',' + Math.round(cp.y); }).join(' '));
+              polyEl.setAttribute('stroke', v.options.color || '#38bdf8');
+              polyEl.setAttribute('stroke-width', String(v.options.weight || 2));
+              polyEl.setAttribute('stroke-linecap', v.options.lineCap || 'round');
+              polyEl.setAttribute('stroke-linejoin', v.options.lineJoin || 'round');
+              if (v.options.dashArray) polyEl.setAttribute('stroke-dasharray', v.options.dashArray);
+              polyEl.setAttribute('fill', isLine ? 'none' : (v.options.fillColor || v.options.color || '#38bdf8'));
+              if (!isLine) polyEl.setAttribute('fill-opacity', String(v.options.fillOpacity != null ? v.options.fillOpacity : 0.12));
+              self._svg.appendChild(polyEl);
+            }
+          });
+        };
+        OfflineMap.prototype._redrawAll = function() {
+          this._tileLayers.forEach(function(tl) { tl._renderTiles(); });
+          this._markers.forEach(function(m) { m._updatePos(); });
+          this._renderVectors();
+        };
+
+        window.L = {
+          version: '1.9.4-offline',
+          CRS: { EPSG3395: CRS_EPSG3395, EPSG3857: CRS_EPSG3395, Earth: CRS_EPSG3395 },
+          Projection: { Mercator: CRS_EPSG3395.projection },
+          Transformation: function() {},
+          extend: function(dest) {
+            for (var i = 1; i < arguments.length; i++) Object.assign(dest, arguments[i] || {});
+            return dest;
+          },
+          bind: function(fn, obj) {
+            var slice = Array.prototype.slice;
+            var args = slice.call(arguments, 2);
+            return function() { return fn.apply(obj, args.concat(slice.call(arguments))); };
+          },
+          DomEvent: {
+            on: function(el, ev, fn) { if (el && el.addEventListener) el.addEventListener(ev, fn); },
+            off: function(el, ev, fn) { if (el && el.removeEventListener) el.removeEventListener(ev, fn); },
+            stopPropagation: function(e) { if (e && e.stopPropagation) e.stopPropagation(); }
+          },
+          DomUtil: {
+            addClass: function(el, c) { if (el && el.classList) el.classList.add(c); },
+            removeClass: function(el, c) { if (el && el.classList) el.classList.remove(c); }
+          },
+          Util: { emptyImageUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' },
+          TileLayer: BaseTileLayer,
+          tileLayer: function(url, opts) { return new BaseTileLayer(url, opts); },
+          layerGroup: function(lyrs) { return new LayerGroup(lyrs); },
+          marker: function(ll, opts) { return new Marker(ll, opts); },
+          divIcon: function(opts) { return { options: opts || {} }; },
+          rectangle: function(bounds, opts) { return new VectorShape('rect', bounds, opts); },
+          polygon: function(coords, opts) { return new VectorShape('poly', coords, opts); },
+          polyline: function(coords, opts) { return new VectorShape('line', coords, opts); },
+          circle: function(center, opts) { return new VectorShape('rect', [center, center], opts); },
+          circleMarker: function(center, opts) { return new Marker(center, opts); },
+          latLng: makeLatLng,
+          latLngBounds: makeBounds,
+          point: function(x, y) { return { x: x, y: y }; },
+          map: function(el, opts) { return new OfflineMap(el, opts); }
+        };
+        notifyMapReady();
+      }
+
+      // 1. Если есть сохранённая в localStorage полная сборка Leaflet 1.9.4 и мы без сети — загружаем мгновенно
+      try {
+        var cachedJs = localStorage.getItem(LEAFLET_CACHE_KEY);
+        if (cachedJs && isValidLeafletCachedSource(cachedJs) && navigator.onLine === false) {
+          var inlineScript = document.createElement('script');
+          inlineScript.textContent = cachedJs;
+          document.head.appendChild(inlineScript);
+          notifyMapReady();
+          return;
+        }
+      } catch (e) {}
+
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = cssUrls[0].url;
+      link.onerror = function() {
+        link.crossOrigin = 'anonymous';
+        link.integrity = cssUrls[1].sri;
+        link.href = cssUrls[1].url;
+      };
+      document.head.appendChild(link);
+
+      var LEAFLET_EXPECTED_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+      function isValidLeafletCachedSource(txt) {
+        if (typeof txt !== 'string' || txt.length < 100000 || txt.length > 250000) return false;
+        if (txt.indexOf('1.9.4') === -1 || txt.indexOf('Leaflet') === -1) return false;
+        if (/(?:\beval\s*\(|\bnew\s+Function\s*\(|document\.cookie|localStorage|sessionStorage|XMLHttpRequest|\bfetch\s*\(|WebSocket|AndroidBridge)/i.test(txt)) return false;
+        return true;
+      }
+
+      function cacheLeafletSourceForOffline(url) {
+        try {
+          if (localStorage.getItem(LEAFLET_CACHE_KEY)) return;
+          fetch(url, { mode: 'cors', credentials: 'omit' })
+            .then(function(r) { return r.ok ? r.text() : ''; })
+            .then(function(txt) {
+              if (isValidLeafletCachedSource(txt)) {
+                try { localStorage.setItem(LEAFLET_CACHE_KEY, txt); } catch (e) {}
+              }
+            }).catch(function() {});
+        } catch (e) {}
+      }
+
+      function loadLeafletScript(idx) {
+        if (typeof window.L !== 'undefined') {
+          notifyMapReady();
+          return;
+        }
+        if (idx >= jsUrls.length) {
+          try {
+            var cachedFallback = localStorage.getItem(LEAFLET_CACHE_KEY);
+            if (cachedFallback && isValidLeafletCachedSource(cachedFallback)) {
+              var cs = document.createElement('script');
+              cs.textContent = cachedFallback;
+              document.head.appendChild(cs);
+              if (typeof window.L !== 'undefined') {
+                notifyMapReady();
+                return;
+              }
+            } else if (cachedFallback) {
+              try { localStorage.removeItem(LEAFLET_CACHE_KEY); } catch (_e) {}
+            }
+          } catch (e) {}
+          installOfflineLeafletEngine();
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = jsUrls[idx].url;
+        if (jsUrls[idx].sri) {
+          s.crossOrigin = 'anonymous';
+          s.integrity = jsUrls[idx].sri;
+        }
+        s.async = true;
+        s.onload = function() {
+          cacheLeafletSourceForOffline(jsUrls[idx].url);
+          notifyMapReady();
+        };
+        s.onerror = function() { loadLeafletScript(idx + 1); };
+        document.head.appendChild(s);
+      }
+
+      if (navigator.onLine === false) {
+        loadLeafletScript(99);
+      } else {
+        loadLeafletScript(0);
+        setTimeout(function() {
+          if (typeof window.L === 'undefined') installOfflineLeafletEngine();
+        }, 3200);
+      }
+    })();
+  </script>
+  <script id="klevDeviceLayoutDetector">
+    (function() {
+      function syncDeviceLayoutMode() {
+        try {
+          var w = window.innerWidth || document.documentElement.clientWidth || 390;
+          var h = window.innerHeight || document.documentElement.clientHeight || 844;
+          var isLandscape = w > h;
+          var mode = 'mobile-portrait';
+          if (w >= 900 && h > 540) {
+            mode = 'desktop-tablet';
+          } else if (isLandscape && (h <= 540 || w < 900)) {
+            mode = 'mobile-landscape';
+          }
+          var docEl = document.documentElement;
+          if (docEl.getAttribute('data-device-layout') !== mode) {
+            docEl.setAttribute('data-device-layout', mode);
+            if (typeof window.__KLEV_INVALIDATE_MAP_SIZE__ === 'function') {
+              setTimeout(window.__KLEV_INVALIDATE_MAP_SIZE__, 80);
+            }
+          }
+          if (typeof window.__KLEV_SYNC_MOBILE_GUEST__ === 'function') {
+            window.__KLEV_SYNC_MOBILE_GUEST__();
+          } else {
+            var isApkNow = docEl.getAttribute('data-apk-webview') === '1' || typeof window.AndroidBridge !== 'undefined';
+            var isMobEnv = (mode !== 'desktop-tablet') || isApkNow;
+            var rawSt = localStorage.getItem('klev_pro_state_v2.0');
+            var upSt = rawSt ? (JSON.parse(rawSt).userProfile || {}) : {};
+            var fidSt = String(upSt.fisherId || '').trim().toUpperCase();
+            var isTempFid = !fidSt || /^FP_\d{2}RZ\d{4}$/i.test(fidSt);
+            var isAuthed = Boolean(upSt.ownerUnlocked || (upSt.login && upSt.login !== 'Рыболов' && (upSt.pinHash || upSt.authTokenHash) && !isTempFid));
+            docEl.setAttribute('data-mobile-guest', (isMobEnv && !isAuthed) ? '1' : '0');
+          }
+        } catch (_e) {}
+      }
+      window.__KLEV_SYNC_DEVICE_LAYOUT__ = syncDeviceLayoutMode;
+      syncDeviceLayoutMode();
+      window.addEventListener('resize', syncDeviceLayoutMode, { passive: true });
+      window.addEventListener('orientationchange', function() {
+        setTimeout(syncDeviceLayoutMode, 60);
+      }, { passive: true });
+    })();
+  </script>
+</head>
+  <svg id="klevRedesignSvgSprite" xmlns="http://www.w3.org/2000/svg" style="display:none;" aria-hidden="true">
+  <!-- === 9 ИКОНОК ГЛАВНОГО МЕНЮ И ДОКА === -->
+  <symbol id="icon-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21 3 6"/>
+    <line x1="9" y1="3" x2="9" y2="18"/>
+    <line x1="15" y1="6" x2="15" y2="21"/>
+    <path d="M12 11.5s2.5-2.2 2.5-4a2.5 2.5 0 0 0-5 0c0 1.8 2.5 4 2.5 4z"/>
+    <circle cx="12" cy="7.5" r="0.8"/>
+  </symbol>
+  <symbol id="icon-weather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17.5 19H9a5 5 0 1 1 4.9-6H17.5a3.5 3.5 0 0 1 0 7z"/>
+    <path d="M15 7a3 3 0 0 1 4.2 3.8"/>
+    <line x1="17" y1="3" x2="17" y2="4.5"/>
+    <line x1="21" y1="7" x2="19.5" y2="7"/>
+    <line x1="20" y1="4" x2="19" y2="5"/>
+  </symbol>
+  <symbol id="icon-forecast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 20L18 6c1.5-1.5 3-.5 2.5 1.5L19 11"/>
+    <circle cx="7" cy="17" r="1.5"/>
+    <path d="M11 19c1.5-3 3-3 4.5 0s3 3 4.5 0"/>
+  </symbol>
+  <symbol id="icon-chats" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 9a2 2 0 0 1-2 2H6l-3 3V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v4z"/>
+    <path d="M18 9h1a2 2 0 0 1 2 2v9l-3-3h-6a2 2 0 0 1-2-2v-1"/>
+    <circle cx="7" cy="7" r="0.5" fill="currentColor"/>
+    <circle cx="9.5" cy="7" r="0.5" fill="currentColor"/>
+    <circle cx="14" cy="13" r="0.5" fill="currentColor"/>
+    <circle cx="16.5" cy="13" r="0.5" fill="currentColor"/>
+  </symbol>
+  <symbol id="icon-sos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <text x="12" y="15" text-anchor="middle" font-size="8" font-family="sans-serif" font-weight="800" stroke="none" fill="currentColor">SOS</text>
+  </symbol>
+  <symbol id="icon-journal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="6" y="3" width="13" height="18" rx="2"/>
+    <path d="M4 7h2M4 11h2M4 15h2M4 19h2"/>
+    <path d="M13 3v7l2-1.5L17 10V3"/>
+  </symbol>
+  <symbol id="icon-fish" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 12c3.5-4.5 9.5-5 14-1.5L21 8v8l-4-2.5C12.5 17 6.5 16.5 3 12z"/>
+    <path d="M10 8.5c-1 2-1 5 0 7"/>
+    <circle cx="7" cy="11.5" r="0.8" fill="currentColor"/>
+  </symbol>
+  <symbol id="icon-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="5" width="16" height="16" rx="2"/>
+    <line x1="8" y1="3" x2="8" y2="7"/>
+    <line x1="16" y1="3" x2="16" y2="7"/>
+    <line x1="4" y1="10" x2="20" y2="10"/>
+    <text x="12" y="17.5" text-anchor="middle" font-size="6.5" font-family="sans-serif" font-weight="600" stroke="none" fill="currentColor">17</text>
+  </symbol>
+  <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </symbol>
+  <symbol id="icon-more-vert" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></symbol>
+  <symbol id="icon-menu-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/>
+    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" transform="rotate(15 16.75 7.25)"/>
+    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/>
+    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>
+  </symbol>
+
+  <!-- === 16 ЭТАЛОННЫХ ИКОНОК КАРТЫ ПО РЕФЕРЕНСАМ 1000138411-413.JPG (БЕЗ КРУГЛОГО ОБОДКА, ТОЛЬКО ЗНАЧОК) === -->
+  <!-- 1. GPS (прицел + стрелка курсора без внешнего ободка кнопки) -->
+  <symbol id="map-gps" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="6.8"/>
+    <line x1="12" y1="2.2" x2="12" y2="7.2"/>
+    <line x1="12" y1="16.8" x2="12" y2="21.8"/>
+    <line x1="2.2" y1="12" x2="7.2" y2="12"/>
+    <line x1="16.8" y1="12" x2="21.8" y2="12"/>
+    <polygon points="14.6 9.4 12.6 15.2 11.4 12.6 8.8 11.4 14.6 9.4"/>
+  </symbol>
+
+  <!-- 2. Компас (шкала румбов и стрелка компаса без внешнего ободка кнопки) -->
+  <symbol id="map-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="16.2 7.8 13.6 13.6 7.8 16.2 10.4 10.4 16.2 7.8"/>
+    <circle cx="12" cy="12" r="1.1"/>
+    <line x1="12" y1="3" x2="12" y2="4.8"/>
+    <line x1="12" y1="19.2" x2="12" y2="21"/>
+    <line x1="3" y1="12" x2="4.8" y2="12"/>
+    <line x1="19.2" y1="12" x2="21" y2="12"/>
+    <line x1="5.6" y1="5.6" x2="6.9" y2="6.9"/>
+    <line x1="18.4" y1="5.6" x2="17.1" y2="6.9"/>
+    <line x1="5.6" y1="18.4" x2="6.9" y2="17.1"/>
+    <line x1="18.4" y1="18.4" x2="17.1" y2="17.1"/>
+  </symbol>
+
+  <!-- 3. Точки (3 пина локации без круглого ободка) -->
+  <symbol id="map-pins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.8 11.8s2.6-2.3 2.6-4.2a2.6 2.6 0 0 0-5.2 0c0 1.9 2.6 4.2 2.6 4.2z"/>
+    <circle cx="6.8" cy="7.6" r="0.7"/>
+    <path d="M17.2 11.8s2.6-2.3 2.6-4.2a2.6 2.6 0 0 0-5.2 0c0 1.9 2.6 4.2 2.6 4.2z"/>
+    <circle cx="17.2" cy="7.6" r="0.7"/>
+    <path d="M12 20.5s3.2-2.8 3.2-5a3.2 3.2 0 0 0-6.4 0c0 2.2 3.2 5 3.2 5z"/>
+    <circle cx="12" cy="15.5" r="0.9"/>
+  </symbol>
+
+  <!-- 4. Слип (лодка на наклонном пандусе с волнами) -->
+  <symbol id="point-slip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="3 18.5 3 12 18.5 18.5 3 18.5"/>
+    <path d="M8.2 10.2l9.8 4.1 2.2-1.8-9.2-3.8-2.8 1.5z"/>
+    <path d="M12.5 8.8l2.2-.8 1.4 2.1"/>
+    <path d="M15.5 16.5c1.2-.6 2.4-.6 3.6 0s2.4.6 3.4 0"/>
+  </symbol>
+
+  <!-- 5. Коряга (ветвистая коряга над и под водой) -->
+  <symbol id="point-snag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.5 19.5l5-6.2 4.8-8.3"/>
+    <path d="M13.5 9.8L10.5 5.5"/>
+    <path d="M14.8 7.5l3.4-1.5"/>
+    <path d="M11.5 13.3l5.2-2.1"/>
+    <path d="M3 13.8c2-.9 4 .9 6 0"/>
+    <path d="M15.5 13.8c1.8-.8 3.6.8 5.5 0"/>
+    <path d="M4.5 16.8c2-.7 4 .7 6 0"/>
+  </symbol>
+
+  <!-- 6. Стоянка (знак P, якорь и палатка) -->
+  <symbol id="point-camp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="4" width="6.8" height="7.5" rx="1.4"/>
+    <path d="M5.7 9.5V6.2h1.6a1.1 1.1 0 0 1 0 2.2H5.7"/>
+    <line x1="6.9" y1="13.2" x2="6.9" y2="18.8"/>
+    <line x1="5.3" y1="14.8" x2="8.5" y2="14.8"/>
+    <path d="M4.6 17.2a2.4 2.4 0 0 0 4.6 0"/>
+    <polygon points="15.8 9.2 10.5 19 21 19 15.8 9.2"/>
+    <polyline points="13.8 19 15.8 14.8 17.8 19"/>
+  </symbol>
+
+  <!-- 7. Опасность (треугольник с восклицательным знаком) -->
+  <symbol id="point-danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.3 4.2L2.3 18a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/>
+    <line x1="12" y1="9.2" x2="12" y2="14.2"/>
+    <circle cx="12" cy="17.4" r="0.7" fill="currentColor"/>
+  </symbol>
+
+  <!-- 8. Клёв (рыба с акустическими дугами сонара без внешнего круглого ободка) -->
+  <symbol id="point-spot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.8 12c2.2-2.8 6-3.1 8.8-.9L18.2 9v6l-2.6-2.1c-2.8 2.2-6.6 1.9-8.8-.9z"/>
+    <circle cx="9.2" cy="11.6" r="0.6" fill="currentColor"/>
+    <path d="M4.2 8.2a6.5 6.5 0 0 0 0 7.6"/>
+    <path d="M19.8 8.2a6.5 6.5 0 0 1 0 7.6"/>
+  </symbol>
+
+  <!-- 9. Магазин (ящик со снастями) -->
+  <symbol id="point-shop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="7.5" width="17" height="11.5" rx="2"/>
+    <path d="M8.8 7.5V5.6a1.8 1.8 0 0 1 1.8-1.8h2.8a1.8 1.8 0 0 1 1.8 1.8v1.9"/>
+    <line x1="3.5" y1="12.2" x2="20.5" y2="12.2"/>
+    <rect x="10.8" y="10.7" width="2.4" height="3.2" rx="0.6"/>
+  </symbol>
+
+  <!-- 10. Погода на карте -->
+  <symbol id="map-weather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17.5 19H8.8a4.8 4.8 0 1 1 4.7-5.8H17.5a3.4 3.4 0 0 1 0 6.8z"/>
+    <path d="M14.8 7.2a3 3 0 0 1 4.2 3.8"/>
+    <line x1="17" y1="3.2" x2="17" y2="4.7"/>
+    <line x1="21" y1="7.2" x2="19.5" y2="7.2"/>
+    <line x1="20" y1="4.2" x2="18.9" y2="5.3"/>
+  </symbol>
+
+  <!-- 11. Слои карты (3 ромбовидных слоя) -->
+  <symbol id="map-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="12 3.5 21 8.5 12 13.5 3 8.5 12 3.5"/>
+    <polyline points="3 12.5 12 17.5 21 12.5"/>
+    <polyline points="3 16.2 12 21.2 21 16.2"/>
+  </symbol>
+
+  <!-- 12. Машина (внедорожник в профиль из 1000138411-413.jpg) -->
+  <symbol id="transport-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.5 15.5V9.2a1.2 1.2 0 0 1 1.2-1.2h8.8l2.4 3.2h3.4a1.5 1.5 0 0 1 1.5 1.5v2.8h-2.1"/>
+    <line x1="9.2" y1="15.5" x2="14.5" y2="15.5"/>
+    <line x1="3.5" y1="15.5" x2="4.6" y2="15.5"/>
+    <rect x="5.2" y="9.4" width="3.4" height="2.4" rx="0.4"/>
+    <polygon points="10 9.4 12.8 9.4 14.3 11.8 10 11.8 10 9.4"/>
+    <rect x="2.3" y="10.2" width="1.2" height="3.6" rx="0.5"/>
+    <circle cx="6.9" cy="15.8" r="2.3"/>
+    <circle cx="6.9" cy="15.8" r="0.8"/>
+    <circle cx="16.6" cy="15.8" r="2.3"/>
+    <circle cx="16.6" cy="15.8" r="0.8"/>
+  </symbol>
+
+  <!-- 13. Снегоход (снегоход в профиль с гусеницей и лыжей из 1000138411-413.jpg) -->
+  <symbol id="transport-snowmobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 14.2h10.5l3.2-3.4-3.6-2.4-1.8 1.8H5.5L4 14.2z"/>
+    <path d="M12.2 8.4l-1.4-2"/>
+    <rect x="3.5" y="14.5" width="9.8" height="2.8" rx="1.4"/>
+    <circle cx="5.2" cy="15.9" r="0.5" fill="currentColor"/>
+    <circle cx="7.3" cy="15.9" r="0.5" fill="currentColor"/>
+    <circle cx="9.4" cy="15.9" r="0.5" fill="currentColor"/>
+    <circle cx="11.5" cy="15.9" r="0.5" fill="currentColor"/>
+    <line x1="15.5" y1="12.5" x2="17.4" y2="17.2"/>
+    <path d="M14.2 17.3h5.6c1.1 0 1.8-.7 2-1.6"/>
+  </symbol>
+
+  <!-- 14. Лодка (моторная лодка на волнах из 1000138411-413.jpg) -->
+  <symbol id="transport-boat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5.2 12.2h15.3l-2.6 3.8H6.6l-1.4-3.8z"/>
+    <rect x="3" y="10.4" width="2.2" height="3.2" rx="0.5"/>
+    <polyline points="11.2 12.2 13.6 9.2 15.8 12.2"/>
+    <path d="M3 18.2c1.8-.9 3.6-.9 5.4 0s3.6.9 5.4 0 3.6-.9 5.4 0"/>
+    <path d="M4.5 20.4c1.8-.7 3.6-.7 5.4 0s3.6.7 5.4 0 3.6-.7 4.8 0"/>
+  </symbol>
+
+  <!-- 15. Велосипед (из 1000138411-413.jpg) -->
+  <symbol id="transport-bicycle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="6.2" cy="15.8" r="3.4"/>
+    <circle cx="17.8" cy="15.8" r="3.4"/>
+    <polyline points="6.2 15.8 10.4 10.2 15.4 10.2 11.6 15.8 6.2 15.8"/>
+    <line x1="10.4" y1="10.2" x2="11.6" y2="15.8"/>
+    <line x1="9.2" y1="8.4" x2="11.4" y2="8.4"/>
+    <polyline points="14.6 7.8 16.4 7.8 17.8 15.8"/>
+  </symbol>
+
+  <!-- 16. Пешком (рыболов с рюкзаком из 1000138411-413.jpg) -->
+  <symbol id="transport-walk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="13" cy="4.8" r="1.9"/>
+    <path d="M11.8 8.2l-1.2 5.4-2.6 5.4"/>
+    <path d="M11 13.6l3.2 2.4 1.2 3.2"/>
+    <path d="M12.2 8.6l2.6 2.4 2.2.8"/>
+    <rect x="7.8" y="8.2" width="3.2" height="5.2" rx="1.1"/>
+  </symbol>
+
+  <!-- === ДОПОЛНИТЕЛЬНЫЕ ИКОНКИ UI БЕЗ КРУГЛОГО ОБОДКА === -->
+  <symbol id="map-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="11" cy="11" r="6.8"/>
+    <line x1="19.8" y1="19.8" x2="15.9" y2="15.9"/>
+  </symbol>
+  <symbol id="ui-sunrise" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 18a5 5 0 0 0-10 0"/>
+    <line x1="12" y1="9" x2="12" y2="11"/>
+    <line x1="4.2" y1="13.2" x2="5.6" y2="14.6"/>
+    <line x1="1" y1="18" x2="23" y2="18"/>
+    <line x1="18.4" y1="14.6" x2="19.8" y2="13.2"/>
+  </symbol>
+  <symbol id="ui-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    <line x1="3" y1="20" x2="21" y2="20"/>
+  </symbol>
+  <symbol id="ui-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/>
+    <circle cx="12" cy="11" r="2.2"/>
+  </symbol>
+  <symbol id="ui-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="12" y1="6" x2="12" y2="18"/>
+    <line x1="6" y1="12" x2="18" y2="12"/>
+  </symbol>
+  <symbol id="ui-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="15 18 9 12 15 6"/>
+  </symbol>
+  <symbol id="ui-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="5" y1="12" x2="19" y2="12"/>
+    <polyline points="13 6 19 12 13 18"/>
+  </symbol>
+  <symbol id="ui-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+    <circle cx="12" cy="13" r="4"/>
+  </symbol>
+  <symbol id="ui-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="6" width="16" height="14" rx="2"/>
+    <circle cx="12" cy="13" r="4"/>
+    <line x1="12" y1="13" x2="14" y2="11"/>
+  </symbol>
+</svg>
+<body>
+  <style id="klevDynamicSonarSplashCss">
+    #appSplashScreen.app-splash-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 12000;
+      background: #040a14;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: hidden;
+      opacity: 1;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #appSplashScreen.app-splash-screen.splash-hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .klev-splash-stage {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    #klevSplashSonarCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 2;
+    }
+    #klevSplashPikeHero {
+      position: absolute;
+      z-index: 10;
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      margin: 0 !important;
+      will-change: transform;
+      animation: klevSplashPikeFloat 3.6s ease-in-out infinite;
+    }
+    #klevSplashPikeHero img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.58));
+    }
+    #appSplashScreen[data-app-splash-theme="light"] #klevSplashPikeHero img {
+      filter: drop-shadow(0 10px 20px rgba(2, 132, 199, 0.28)) saturate(1.06);
+    }
+    #appSplashScreen[data-app-splash-theme="contrast"] #klevSplashPikeHero img {
+      filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.82)) contrast(1.06) saturate(1.08);
+    }
+    @keyframes klevSplashPikeFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -5px, 0); }
+    }
+    .klev-splash-brand-box {
+      position: absolute;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      pointer-events: none;
+    }
+    /* Вертикальная раскладка (смартфоны + планшеты в портретной ориентации) */
+    #appSplashScreen[data-splash-orient="portrait"] .klev-splash-brand-box {
+      left: 5%;
+      right: 5%;
+      bottom: max(5.5%, env(safe-area-inset-bottom, 20px));
+      align-items: center;
+      text-align: center;
+    }
+    /* Горизонтальная раскладка (десктоп + планшеты в альбомной ориентации) */
+    #appSplashScreen[data-splash-orient="landscape"] .klev-splash-brand-box {
+      left: 6%;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 42%;
+      max-width: 520px;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .klev-splash-title-row {
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      line-height: 1.05;
+      display: flex;
+      align-items: baseline;
+      gap: 0.26em;
+      flex-wrap: wrap;
+    }
+    #appSplashScreen[data-splash-orient="portrait"] .klev-splash-title-row {
+      font-size: clamp(26px, 7.8vw, 38px);
+      justify-content: center;
+    }
+    #appSplashScreen[data-splash-orient="landscape"] .klev-splash-title-row {
+      font-size: clamp(32px, 4.4vw, 56px);
+    }
+    .klev-splash-word-main {
+      color: #ffffff;
+    }
+    .klev-splash-word-pro {
+      color: #00f0ff;
+      text-shadow: 0 0 20px rgba(0, 240, 255, 0.55);
+    }
+    #appSplashScreen[data-app-splash-theme="light"] .klev-splash-word-main {
+      color: #06182c;
+    }
+    #appSplashScreen[data-app-splash-theme="light"] .klev-splash-word-pro {
+      color: #0091bd;
+      text-shadow: none;
+    }
+    #appSplashScreen[data-app-splash-theme="contrast"] .klev-splash-word-pro {
+      color: #00f5e1;
+      text-shadow: 0 0 24px rgba(0, 245, 225, 0.65);
+    }
+    .klev-splash-subtitle {
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      margin-top: 7px;
+      color: rgba(226, 232, 240, 0.90);
+      font-size: clamp(10px, 2.6vw, 13.5px);
+    }
+    #appSplashScreen[data-splash-orient="landscape"] .klev-splash-subtitle {
+      font-size: clamp(11.5px, 1.2vw, 16px);
+    }
+    #appSplashScreen[data-app-splash-theme="light"] .klev-splash-subtitle {
+      color: #0f2942;
+    }
+    .klev-splash-progress-card {
+      margin-top: 14px;
+      width: 100%;
+      max-width: 340px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(10, 22, 40, 0.78);
+      border: 1.5px solid rgba(56, 189, 248, 0.38);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #appSplashScreen[data-splash-orient="landscape"] .klev-splash-progress-card {
+      max-width: 390px;
+      margin-top: 18px;
+    }
+    #appSplashScreen[data-app-splash-theme="light"] .klev-splash-progress-card {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(2, 132, 199, 0.38);
+      box-shadow: 0 8px 24px rgba(15, 41, 66, 0.14);
+    }
+    #appSplashScreen[data-app-splash-theme="contrast"] .klev-splash-progress-card {
+      background: rgba(8, 15, 26, 0.92);
+      border-color: rgba(245, 158, 11, 0.62);
+    }
+    .klev-splash-hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--fs-2xs, 12px);
+      font-weight: 800;
+    }
+    .klev-splash-stage-txt {
+      color: #e2e8f0;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #appSplashScreen[data-app-splash-theme="light"] .klev-splash-stage-txt {
+      color: #0f172a;
+    }
+    #appSplashScreen[data-app-splash-theme="contrast"] .klev-splash-stage-txt {
+      color: #fde68a;
+    }
+    .klev-splash-pct-txt {
+      color: #00f0ff;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    #appSplashScreen[data-app-splash-theme="light"] .klev-splash-pct-txt {
+      color: #0284c7;
+    }
+    #appSplashScreen[data-app-splash-theme="contrast"] .klev-splash-pct-txt {
+      color: #fbbf24;
+    }
+    .klev-splash-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      overflow: hidden;
+    }
+    #appSplashScreen[data-app-splash-theme="light"] .klev-splash-bar-track {
+      background: #dbeafe;
+      border-color: rgba(2, 132, 199, 0.35);
+    }
+    #appSplashScreen[data-app-splash-theme="contrast"] .klev-splash-bar-track {
+      background: rgba(15, 23, 42, 0.95);
+      border-color: rgba(245, 158, 11, 0.52);
+    }
+    .klev-splash-bar-fill {
+      height: 100%;
+      width: 8%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7 0%, #00f0ff 100%);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.65);
+      transition: width 0.14s linear;
+    }
+    #appSplashScreen[data-app-splash-theme="contrast"] .klev-splash-bar-fill {
+      background: linear-gradient(90deg, #f59e0b 0%, #00f5d4 100%);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.65);
+    }
+  </style>
+  <div id="appSplashScreen" class="app-splash-screen" data-app-splash-theme="dark" data-splash-orient="portrait" role="status" aria-label="Загрузка Клёв ПРО 2.0">
+    <div class="klev-splash-stage">
+      <canvas id="klevSplashSonarCanvas"></canvas>
+      <div id="klevSplashPikeHero">
+        <img id="appSplashImg" src="assets/pike-splash-hero.png" alt="Клёв ПРО 2.0 • Сонар и Щука">
+      </div>
+      <div class="klev-splash-brand-box">
+        <div class="klev-splash-title-row">
+          <span class="klev-splash-word-main">КЛЁВ</span>
+          <span class="klev-splash-word-pro">PRO 2.0</span>
+        </div>
+        <div class="klev-splash-subtitle">ТАКТИЧЕСКАЯ ЭКОСИСТЕМА РЫБАЛКИ</div>
+        <div class="klev-splash-progress-card" id="appSplashLoader">
+          <div class="klev-splash-hud-row">
+            <span class="klev-splash-stage-txt" id="appSplashSubText">Инициализация гидролокатора и батиметрии...</span>
+            <span class="klev-splash-pct-txt" id="appSplashPctText">8%</span>
+          </div>
+          <div class="klev-splash-bar-track">
+            <div class="klev-splash-bar-fill" id="appSplashBarFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      var splashEl = document.getElementById('appSplashScreen');
+      var canvas = document.getElementById('klevSplashSonarCanvas');
+      var pikeEl = document.getElementById('klevSplashPikeHero');
+      var subEl = document.getElementById('appSplashSubText');
+      var pctEl = document.getElementById('appSplashPctText');
+      var fillEl = document.getElementById('appSplashBarFill');
+      if (!splashEl || !canvas) return;
+
+      // Фиксированные параметры по утверждённому ТЗ: размер щуки 85%, скорость сонара 1.8x, количество рыбок 18, время загрузки до 8 сек (6.6 сек)
+      var PIKE_SCALE_PCT = 85;
+      var SONAR_SPEED_MULT = 0.90;
+      var SMALL_FISH_COUNT = 18;
+      var TOTAL_LOAD_DURATION_MS = 6600;
+
+      var THEMES = {
+        dark: {
+          id: 'dark',
+          bgGrad: ['#071426', '#040a14'],
+          contourColor: 'rgba(0, 210, 255, 0.11)',
+          outerRingColor: '#00e5ff',
+          gridColor: 'rgba(0, 229, 255, 0.34)',
+          degreeColor: 'rgba(125, 211, 252, 0.78)',
+          beamColorRgb: [0, 240, 255],
+          fishIdleColor: 'rgba(56, 189, 248, 0.22)',
+          fishLitColor: '#7dd3fc',
+          fishGlowColor: '#00f0ff',
+          hexCoreBg: 'rgba(0, 229, 255, 0.08)',
+          hexCoreBorder: 'rgba(0, 229, 255, 0.35)'
+        },
+        contrast: {
+          id: 'contrast',
+          bgGrad: ['#081320', '#03070e'],
+          contourColor: 'rgba(0, 245, 212, 0.12)',
+          outerRingColor: '#00f5d4',
+          gridColor: 'rgba(0, 245, 212, 0.42)',
+          degreeColor: 'rgba(251, 191, 36, 0.88)',
+          beamColorRgb: [0, 245, 212],
+          fishIdleColor: 'rgba(245, 158, 11, 0.24)',
+          fishLitColor: '#fef08a',
+          fishGlowColor: '#fbbf24',
+          hexCoreBg: 'rgba(15, 23, 42, 0.72)',
+          hexCoreBorder: 'rgba(0, 245, 212, 0.45)'
+        },
+        light: {
+          id: 'light',
+          bgGrad: ['#f6fafe', '#dfeaf5'],
+          contourColor: 'rgba(2, 132, 199, 0.11)',
+          outerRingColor: '#0284c7',
+          gridColor: 'rgba(2, 132, 199, 0.32)',
+          degreeColor: 'rgba(3, 105, 161, 0.78)',
+          beamColorRgb: [14, 165, 233],
+          fishIdleColor: 'rgba(2, 132, 199, 0.22)',
+          fishLitColor: '#ffffff',
+          fishGlowColor: '#0284c7',
+          hexCoreBg: 'rgba(255, 255, 255, 0.55)',
+          hexCoreBorder: 'rgba(2, 132, 199, 0.32)'
+        }
+      };
+
+      // Определение ориентации по платформе:
+      // - Смартфоны (APK, PWA, мобильный сайт, Telegram Mini App): строго вертикально ('portrait')
+      // - Планшеты: вертикально или горизонтально в зависимости от текущего поворота экрана
+      // - Десктоп / ноутбук: строго горизонтально ('landscape')
+      function detectSplashPlatformOrient() {
+        var ua = navigator.userAgent || '';
+        var w = window.innerWidth || 390;
+        var h = window.innerHeight || 844;
+        var minSide = Math.min(w, h);
+        var maxSide = Math.max(w, h);
+        var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        var isPhoneUa = /iPhone|iPod|Windows Phone|Android.*Mobile|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+        var isTabletUa = /iPad|Tablet|PlayBook|Silk|Android(?!.*Mobile)/i.test(ua);
+        var isApk = document.documentElement.getAttribute('data-apk-webview') === '1' || typeof window.AndroidBridge !== 'undefined';
+
+        if (isPhoneUa || minSide < 600 || (isApk && minSide < 600)) {
+          return 'portrait';
+        }
+        if (isTabletUa || (isTouch && minSide >= 600 && maxSide <= 1400)) {
+          return w >= h ? 'landscape' : 'portrait';
+        }
+        return 'landscape';
+      }
+
+      // Инициализируем 18 маленьких рыбок внутри сонара
+      var baseAngles = [12, 32, 52, 74, 96, 118, 140, 162, 184, 206, 228, 250, 272, 294, 316, 338, 22, 128];
+      var baseRadii =  [0.83, 0.64, 0.78, 0.54, 0.85, 0.70, 0.80, 0.58, 0.75, 0.48, 0.86, 0.66, 0.44, 0.56, 0.88, 0.60, 0.72, 0.50];
+      var baseSizes =  [1.04, 0.86, 0.92, 0.78, 1.10, 0.82, 1.06, 0.85, 0.90, 0.76, 0.96, 0.88, 0.74, 0.80, 1.00, 0.84, 0.90, 0.78];
+      var smallFish = [];
+      for (var i = 0; i < SMALL_FISH_COUNT; i++) {
+        smallFish.push({
+          angleRad: (baseAngles[i % baseAngles.length] * Math.PI) / 180,
+          radiusNorm: baseRadii[i % baseRadii.length],
+          sizeScale: baseSizes[i % baseSizes.length],
+          headingSign: (i % 2 === 0) ? 1 : -1,
+          swimSpeed: (0.0022 + (i % 4) * 0.0007) * ((i % 2 === 0) ? 1 : -1),
+          depthMeters: (2.4 + (i * 1.3) % 9.5).toFixed(1)
+        });
+      }
+
+      var vpState = { w: 390, h: 844, dpr: 1, cx: 195, cy: 350, R: 140, orient: 'portrait', themeObj: THEMES.dark };
+
+      function syncSplashLayout() {
+        var curThemeAttr = document.documentElement.getAttribute('data-theme') || 'dark';
+        var themeObj = THEMES[curThemeAttr] || THEMES.dark;
+        var orient = detectSplashPlatformOrient();
+        splashEl.setAttribute('data-app-splash-theme', themeObj.id);
+        splashEl.setAttribute('data-splash-orient', orient);
+
+        const splashRect = splashEl.getBoundingClientRect();
+        const vw = Math.max(280, Math.round(splashRect.width || window.innerWidth || 360));
+        const vh = Math.max(420, Math.round(splashRect.height || window.innerHeight || 640));
+        var w = vw;
+        var h = vh;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+
+        var cx, cy, R;
+        if (orient === 'portrait') {
+          cx = w * 0.50;
+          cy = h * 0.41;
+          R = Math.min(w * 0.42, h * 0.25);
+        } else {
+          cx = w * 0.70;
+          cy = h * 0.50;
+          R = Math.min(w * 0.255, h * 0.425);
+        }
+
+        vpState.w = w;
+        vpState.h = h;
+        vpState.dpr = dpr;
+        vpState.cx = cx;
+        vpState.cy = cy;
+        vpState.R = R;
+        vpState.orient = orient;
+        vpState.themeObj = themeObj;
+
+        var pikeHero = pikeEl;
+        if (pikeHero) {
+          var pikeDiam = Math.round(R * 1.54 * (PIKE_SCALE_PCT / 100));
+          const pikeLeft = Math.round(cx - pikeDiam / 2);
+          const pikeTop = Math.round(cy - pikeDiam / 2);
+          pikeHero.style.width = pikeDiam + 'px';
+          pikeHero.style.height = pikeDiam + 'px';
+          pikeHero.style.left = pikeLeft + 'px';
+          pikeHero.style.top = pikeTop + 'px';
+          pikeHero.style.margin = '0';
+        }
+      }
+
+      function drawSmallFish(ctx, x, y, size, dirSign, fillStyle, glowColor, glowStrength) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(dirSign * size, size);
+        if (glowStrength > 0.08 && glowColor) {
+          ctx.shadowColor = glowColor;
+          ctx.shadowBlur = 12 * glowStrength;
+        }
+        ctx.fillStyle = fillStyle;
+        ctx.beginPath();
+        ctx.moveTo(11, 0);
+        ctx.quadraticCurveTo(4, -5.2, -5, -2.5);
+        ctx.lineTo(-11, -6);
+        ctx.lineTo(-9, 0);
+        ctx.lineTo(-11, 6);
+        ctx.lineTo(-5, 2.5);
+        ctx.quadraticCurveTo(4, 5.2, 11, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(2, -4.2);
+        ctx.lineTo(-2, -7.2);
+        ctx.lineTo(-4, -3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBathymetry(ctx, w, h, cx, cy, R, themeObj) {
+        ctx.save();
+        ctx.strokeStyle = themeObj.contourColor;
+        ctx.lineWidth = 1.25;
+        for (var i = 1; i <= 9; i++) {
+          var baseR = R * (0.95 + i * 0.24);
+          ctx.beginPath();
+          for (var a = 0; a <= 64; a++) {
+            var ang = (a / 64) * Math.PI * 2;
+            var wave = Math.sin(ang * 3 + i * 0.9) * (10 + i * 2.5) + Math.cos(ang * 5 - i * 0.6) * (6 + i * 1.5);
+            var r = baseR + wave;
+            var px = cx + Math.cos(ang) * r * 1.18;
+            var py = cy + Math.sin(ang) * r * 0.94;
+            if (a === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Непрерывный малый сонар с вращением в обратную сторону (против часовой стрелки)
+      function drawMiniSonarCCW(ctx, x, y, r, ccwAngle, themeObj) {
+        ctx.save();
+        var br = themeObj.beamColorRgb[0], bg = themeObj.beamColorRgb[1], bb = themeObj.beamColorRgb[2];
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = themeObj.id === 'light' ? 'rgba(255, 255, 255, 0.55)' : 'rgba(6, 16, 30, 0.55)';
+        ctx.fill();
+
+        ctx.lineWidth = 1.15;
+        var rings = [1, 0.68, 0.38];
+        for (var k = 0; k < rings.length; k++) {
+          ctx.beginPath();
+          ctx.arc(x, y, r * rings[k], 0, Math.PI * 2);
+          ctx.strokeStyle = k === 0 ? themeObj.outerRingColor : themeObj.gridColor;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.92, y);
+        ctx.lineTo(x + r * 0.92, y);
+        ctx.moveTo(x, y - r * 0.92);
+        ctx.lineTo(x, y + r * 0.92);
+        ctx.strokeStyle = themeObj.gridColor;
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
+
+        var span = 0.78;
+        var steps = 14;
+        for (var i = 0; i < steps; i++) {
+          var t0 = i / steps;
+          var t1 = (i + 1) / steps;
+          var a0 = ccwAngle + span * (1 - t1);
+          var a1 = ccwAngle + span * (1 - t0);
+          var alpha = Math.pow(t1, 1.7) * (themeObj.id === 'light' ? 0.36 : 0.48);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.arc(x, y, r * 0.94, a0 - 0.01, a1);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(' + br + ',' + bg + ',' + bb + ',' + alpha.toFixed(3) + ')';
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ccwAngle) * r * 0.94, y + Math.sin(ccwAngle) * r * 0.94);
+        ctx.strokeStyle = themeObj.id === 'light' ? '#0284c7' : '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        var blipAngle = -Math.PI * 0.65;
+        var diff = (blipAngle - ccwAngle) % (Math.PI * 2);
+        if (diff < 0) diff += Math.PI * 2;
+        var blipGlow = diff < 1.8 ? Math.pow(1 - diff / 1.8, 1.5) : 0.25;
+        ctx.fillStyle = themeObj.id === 'contrast' ? '#fbbf24' : themeObj.outerRingColor;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(blipAngle) * r * 0.54, y + Math.sin(blipAngle) * r * 0.54, 2.2 + blipGlow * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      var sweepAngle = -Math.PI / 4;
+      var miniSweepAngle = -Math.PI / 3;
+      var startTs = performance.now();
+      var lastTs = startTs;
+      var splashStopped = false;
+
+      function getStatusStageText(pct) {
+        if (pct < 24) return 'Инициализация гидролокатора и карт глубин EPSG:3395...';
+        if (pct < 50) return 'Синхронизация метеорадара, давления и ледовой обстановки...';
+        if (pct < 76) return 'Загрузка ихтиобазы (115 видов рыб и 491 водоём РФ)...';
+        if (pct < 96) return 'Проверка спутников GPS/ГЛОНАСС и офлайн-кэша...';
+        return 'Система Клёв ПРО 2.0 (v2.9.3 r393) готова к выходу на водоём';
+      }
+
+      function renderFrame(now) {
+        if (splashStopped) return;
+        var dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        var elapsedMs = now - startTs;
+        var nowSec = now / 1000;
+
+        sweepAngle = (-Math.PI / 4 + nowSec * 1.45 * SONAR_SPEED_MULT) % (Math.PI * 2);
+        miniSweepAngle = (-Math.PI / 3 - nowSec * 1.45 * SONAR_SPEED_MULT) % (Math.PI * 2);
+
+        for (var fi = 0; fi < smallFish.length; fi++) {
+          smallFish[fi].angleRad = (smallFish[fi].angleRad + smallFish[fi].swimSpeed * dt * 12 + Math.PI * 2) % (Math.PI * 2);
+        }
+
+        // Прогресс загрузки до 100% за 6.6 сек (строго до 8 секунд)
+        var rawPct = Math.min(100, Math.max(8, (elapsedMs / TOTAL_LOAD_DURATION_MS) * 100));
+        if (pctEl) pctEl.textContent = Math.round(rawPct) + '%';
+        if (fillEl) fillEl.style.width = rawPct.toFixed(1) + '%';
+        if (subEl) subEl.textContent = getStatusStageText(rawPct);
+
+        var ctx = canvas.getContext('2d');
+        if (ctx) {
+          var w = vpState.w, h = vpState.h, dpr = vpState.dpr, cx = vpState.cx, cy = vpState.cy, R = vpState.R, themeObj = vpState.themeObj;
+          ctx.save();
+          ctx.scale(dpr, dpr);
+
+          if (!vpState.staticBgCanvas || vpState.staticBgKey !== (w + 'x' + h + '_' + dpr + '_' + themeObj.id)) {
+            var offBg = vpState.staticBgCanvas || document.createElement('canvas');
+            offBg.width = Math.round(w * dpr);
+            offBg.height = Math.round(h * dpr);
+            var bCtx = offBg.getContext('2d');
+            if (bCtx) {
+              bCtx.save();
+              bCtx.scale(dpr, dpr);
+              var bgGrad = bCtx.createRadialGradient(cx, cy, R * 0.1, cx, cy, Math.max(w, h) * 0.95);
+              bgGrad.addColorStop(0, themeObj.bgGrad[0]);
+              bgGrad.addColorStop(1, themeObj.bgGrad[1]);
+              bCtx.fillStyle = bgGrad;
+              bCtx.fillRect(0, 0, w, h);
+              drawBathymetry(bCtx, w, h, cx, cy, R, themeObj);
+              bCtx.restore();
+            }
+            vpState.staticBgCanvas = offBg;
+            vpState.staticBgKey = w + 'x' + h + '_' + dpr + '_' + themeObj.id;
+          }
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(vpState.staticBgCanvas, 0, 0);
+          ctx.restore();
+
+          if (vpState.orient === 'portrait') {
+            drawMiniSonarCCW(ctx, w * 0.22, h * 0.14, R * 0.25, miniSweepAngle, themeObj);
+          } else {
+            drawMiniSonarCCW(ctx, cx - R * 0.96, cy - R * 0.74, R * 0.22, miniSweepAngle, themeObj);
+          }
+
+          var br = themeObj.beamColorRgb[0], bg = themeObj.beamColorRgb[1], bb = themeObj.beamColorRgb[2];
+          var halo = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.22);
+          halo.addColorStop(0, 'rgba(' + br + ',' + bg + ',' + bb + ',0.10)');
+          halo.addColorStop(0.7, 'rgba(' + br + ',' + bg + ',' + bb + ',0.04)');
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R * 1.22, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (themeObj.id === 'contrast') {
+            var segRings = [
+              { r: R * 0.93, w: R * 0.055, color: 'rgba(0, 245, 212, 0.78)', dash: [28, 8] },
+              { r: R * 0.83, w: R * 0.050, color: 'rgba(245, 158, 11, 0.82)', dash: [38, 12] },
+              { r: R * 0.72, w: R * 0.042, color: 'rgba(217, 119, 6, 0.55)', dash: [24, 10] },
+              { r: R * 0.61, w: R * 0.036, color: 'rgba(0, 245, 212, 0.35)', dash: [18, 14] }
+            ];
+            for (var sri = 0; sri < segRings.length; sri++) {
+              var sr = segRings[sri];
+              ctx.save();
+              ctx.beginPath();
+              ctx.strokeStyle = sr.color;
+              ctx.lineWidth = sr.w;
+              ctx.setLineDash(sr.dash);
+              ctx.lineDashOffset = (sri % 2 === 0 ? 1 : -1) * nowSec * 6;
+              ctx.arc(cx, cy, sr.r, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          var ringFracs = [1.0, 0.92, 0.74, 0.54, 0.34];
+          for (var rfi = 0; rfi < ringFracs.length; rfi++) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, R * ringFracs[rfi], 0, Math.PI * 2);
+            ctx.strokeStyle = rfi === 1 ? themeObj.outerRingColor : themeObj.gridColor;
+            ctx.lineWidth = rfi === 1 ? 2.4 : 1.2;
+            ctx.stroke();
+          }
+
+          ctx.save();
+          var hexR = R * 0.32;
+          ctx.beginPath();
+          for (var hi = 0; hi < 6; hi++) {
+            var ha = (hi * Math.PI) / 3 - Math.PI / 6;
+            var hx = cx + Math.cos(ha) * hexR;
+            var hy = cy + Math.sin(ha) * hexR;
+            if (hi === 0) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = themeObj.hexCoreBg;
+          ctx.fill();
+          ctx.strokeStyle = themeObj.hexCoreBorder;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = themeObj.gridColor;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(cx - R * 0.92, cy);
+          ctx.lineTo(cx + R * 0.92, cy);
+          ctx.moveTo(cx, cy - R * 0.92);
+          ctx.lineTo(cx, cy + R * 0.92);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.fillStyle = themeObj.degreeColor;
+          ctx.strokeStyle = themeObj.gridColor;
+          var fontSize = Math.max(7, Math.min(11, R * 0.042));
+          ctx.font = '700 ' + fontSize + 'px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          for (var deg = 0; deg < 360; deg += 10) {
+            var rad = ((deg - 90) * Math.PI) / 180;
+            var tIn = R * 0.925;
+            var tOut = R * (deg % 30 === 0 ? 0.955 : 0.942);
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(rad) * tIn, cy + Math.sin(rad) * tIn);
+            ctx.lineTo(cx + Math.cos(rad) * tOut, cy + Math.sin(rad) * tOut);
+            ctx.stroke();
+            var lblR = R * 0.968;
+            var lx = cx + Math.cos(rad) * lblR;
+            var ly = cy + Math.sin(rad) * lblR;
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.rotate(rad + Math.PI / 2);
+            ctx.fillText(String(deg), 0, 0);
+            ctx.restore();
+          }
+          ctx.restore();
+
+          // Вращающийся луч сонара (за щукой)
+          var sectorSpan = 0.68;
+          var steps = 26;
+          for (var s = 0; s < steps; s++) {
+            var t0 = s / steps;
+            var t1 = (s + 1) / steps;
+            var a0 = sweepAngle - sectorSpan * (1 - t0);
+            var a1 = sweepAngle - sectorSpan * (1 - t1);
+            var alpha = Math.pow(t1, 1.9) * (themeObj.id === 'light' ? 0.34 : 0.44);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, R * 0.92, a0, a1 + 0.008);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(' + br + ',' + bg + ',' + bb + ',' + alpha.toFixed(3) + ')';
+            ctx.fill();
+          }
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(sweepAngle) * R * 0.92, cy + Math.sin(sweepAngle) * R * 0.92);
+          ctx.strokeStyle = themeObj.id === 'light' ? '#0284c7' : '#ffffff';
+          ctx.lineWidth = 2.2;
+          ctx.shadowColor = themeObj.outerRingColor;
+          ctx.shadowBlur = 12;
+          ctx.stroke();
+          ctx.restore();
+
+          // Отрисовка 18 маленьких рыбок в сонаре с подсветкой при проходе луча
+          var fishBaseScale = Math.max(0.55, R / 235);
+          for (var idx = 0; idx < smallFish.length; idx++) {
+            var fish = smallFish[idx];
+            var diff = (sweepAngle - fish.angleRad) % (Math.PI * 2);
+            if (diff < 0) diff += Math.PI * 2;
+            var glow = diff < 2.2 ? Math.pow(1 - diff / 2.2, 1.7) : 0;
+            var fx = cx + Math.cos(fish.angleRad) * (R * fish.radiusNorm);
+            var fy = cy + Math.sin(fish.angleRad) * (R * fish.radiusNorm);
+            var fillCol = glow > 0.15
+              ? (themeObj.id === 'light'
+                  ? 'rgba(2, 132, 199, ' + (0.35 + glow * 0.65).toFixed(2) + ')'
+                  : 'rgba(' + br + ',' + bg + ',' + bb + ',' + (0.35 + glow * 0.65).toFixed(2) + ')')
+              : themeObj.fishIdleColor;
+
+            drawSmallFish(
+              ctx,
+              fx,
+              fy,
+              fish.sizeScale * fishBaseScale * (1 + glow * 0.18),
+              fish.headingSign,
+              glow > 0.55 ? themeObj.fishLitColor : fillCol,
+              themeObj.fishGlowColor,
+              glow
+            );
+
+            if (glow > 0.35) {
+              ctx.save();
+              var ringR = (12 + (1 - glow) * 10) * fishBaseScale;
+              ctx.beginPath();
+              ctx.arc(fx, fy, ringR, 0, Math.PI * 2);
+              ctx.strokeStyle = themeObj.id === 'contrast'
+                ? 'rgba(251, 191, 36, ' + (glow * 0.85).toFixed(2) + ')'
+                : 'rgba(' + br + ',' + bg + ',' + bb + ',' + (glow * 0.85).toFixed(2) + ')';
+              ctx.lineWidth = 1.3;
+              ctx.stroke();
+              if (glow > 0.55 && R > 110) {
+                ctx.font = '800 ' + Math.round(9 * fishBaseScale) + 'px Inter, sans-serif';
+                ctx.fillStyle = themeObj.id === 'light' ? '#0369a1' : '#ffffff';
+                ctx.fillText(fish.depthMeters + 'м', fx + ringR + 3, fy - 2);
+              }
+              ctx.restore();
+            }
+          }
+
+          ctx.restore();
+        }
+
+        if (elapsedMs >= 6900) {
+          splashStopped = true;
+          splashEl.classList.add('splash-hide');
+          setTimeout(function() { if (splashEl) splashEl.style.display = 'none'; }, 480);
+          try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (_e) {}
+          return;
+        }
+        requestAnimationFrame(renderFrame);
+      }
+
+      syncSplashLayout();
+      window.addEventListener('resize', syncSplashLayout, { passive: true });
+      window.visualViewport?.addEventListener('resize', syncSplashLayout, { passive: true });
+      window.visualViewport?.addEventListener('scroll', syncSplashLayout, { passive: true });
+      window.addEventListener('orientationchange', function() {
+        setTimeout(syncSplashLayout, 50);
+      }, { passive: true });
+      requestAnimationFrame(renderFrame);
+
+      setTimeout(function() {
+        splashStopped = true;
+        if (splashEl) {
+          splashEl.classList.add('splash-hide');
+          setTimeout(function() { if (splashEl) splashEl.style.display = 'none'; }, 480);
+        }
+        try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch (_e) {}
+      }, 7000);
+    })();
+  </script>
+
+  <!-- Шапка 3D Glass (по Фото 2): слева статус сети и воды/льда с векторными SVG-значками, справа тема и ID + Округ -->
+  <header class="app-header">
+    <div class="header-bar">
+      <div class="header-status-block open-water" id="headerStatusBlock" role="button" tabindex="0" title="Нажмите для перехода в подробный раздел Погода и состояние водоёма">
+        <div class="header-status-main" id="headerStatusMainLine">
+          <span class="header-online-badge" id="headerStatusDot">
+            <svg class="k-ico" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#10b981" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/></svg>
+            <span>ОНЛАЙН</span>
+          </span>
+          <span class="header-season-verdict" id="headerSeasonMainText">Метео-ядро РФ</span>
+        </div>
+        <div class="header-status-sub" id="headerSeasonSubText">
+          <svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3c0 0-6 7.1-6 11.5a6 6 0 0 0 12 0C18 10.1 12 3 12 3z" fill="rgba(56,189,248,0.32)" stroke="#38bdf8" stroke-width="1.8"/></svg>
+          <span>Сводка водоёма и льда</span>
+        </div>
+      </div>
+
+      <div class="header-right-actions">
+        <button type="button" class="btn-theme-chip" id="headerLiquidGlassBtn" title="Эффект «Жидкое стекло» (Liquid Glass): ВКЛ / ВЫКЛ — переключение между жидким стеклом и классической отрисовкой" aria-label="Эффект Жидкое стекло">
+          <svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2.5c0 0-6.5 7.2-6.5 12a6.5 6.5 0 0 0 13 0c0-4.8-6.5-12-6.5-12z" fill="rgba(56,189,248,0.34)" stroke="#38bdf8" stroke-width="1.8"/><path d="M9.2 15.2c.6 1.5 2 2.4 3.6 2.4" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="btn-theme-chip" id="headerThemeBtn" title="Переключить тему: Светлая / Тёмная / Контраст / Авто" aria-label="Тема оформления">
+          <svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="header-id-profile-btn" id="headerProfileBtn" title="Ваш рыболовный ID, регион и настройки профиля">
+          <div class="header-id-text-col">
+            <span class="header-id-code" id="headerProfileIdCode">ID: Загрузка...</span>
+            <span class="header-id-sub" id="headerProfileIdSub">Регион РФ</span>
+          </div>
+          <span class="header-avatar-circle" id="headerProfileAvatar">
+            <svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" fill="rgba(56,189,248,0.25)" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Полноценные 3D-кнопки верхней панели с векторными SVG-значками и необрезаемыми подписями -->
+    <div class="top-section-nav" id="topSectionNavBar" role="tablist" aria-label="Разделы аналитики и настроек">
+      <button type="button" class="top-nav-item" data-nav-tab="weather" id="topNavWeatherBtn" role="tab">
+        <span class="top-nav-ico" id="topNavWeatherIco">
+          <svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 16c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0M2 20c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><path d="M12 3v9M8 7h8M9.2 4.5l5.6 5M14.8 4.5l-5.6 5" stroke="#7dd3fc" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="top-nav-lbl" id="topNavWeatherLbl">Погода</span>
+      </button>
+      <button type="button" class="top-nav-item" data-nav-tab="fish" role="tab">
+        <span class="top-nav-ico">
+          <svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 11-6c4.2 0 7 2.5 9 6-2 3.5-4.8 6-9 6-7 0-11-6-11-6z" fill="rgba(56,189,248,0.35)" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 12l-1.5-3.5L5 10.5M2 12l-1.5 3.5L5 13.5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/><circle cx="16.5" cy="10.8" r="1.3" fill="#fff"/></svg>
+        </span>
+        <span class="top-nav-lbl">Рыбы</span>
+      </button>
+      <button type="button" class="top-nav-item" data-nav-tab="calendar" role="tab">
+        <span class="top-nav-ico">
+          <svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3" fill="rgba(239,68,68,0.22)" stroke="#f87171" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="#f87171" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="18" text-anchor="middle" fill="currentColor" font-size="8.5" font-weight="900">17</text></svg>
+        </span>
+        <span class="top-nav-lbl">Календарь</span>
+      </button>
+      <button type="button" class="top-nav-item" id="topNavSettingsBtn" data-settings-zone="app" aria-label="Настройки приложения, калибровка и APK">
+        <span class="top-nav-ico">
+          <svg class="k-ico" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="#94a3b8" stroke-width="2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.05 1.41 1.19H21a2 2 0 1 1 0 4h-.09c-.64.14-1.15.59-1.51 1.21z" fill="rgba(148,163,184,0.22)" stroke="#cbd5e1" stroke-width="1.6"/></svg>
+        </span>
+        <span class="top-nav-lbl">Настройки</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" class="app-main">
+    <div id="androidApkSiteBanner" class="bento-card" style="display:none;background:rgba(16,185,129,0.12);border:1.5px solid var(--good);padding:9px 12px;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
+      <div style="min-width:0;flex:1;">
+        <div id="androidApkBannerTitle" style="font-weight:700;font-size:var(--fs-xs);color:var(--text);">Приложение «Клёв ПРО 2.0» для Android (v2.9.3 r393)</div>
+        <div style="font-size: var(--fs-2xs, 12px);color:var(--muted);">Установите автономное приложение (.APK) на ваш смартфон</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button type="button" class="btn btn-sm btn-good" id="androidApkBannerDownloadBtn" style="min-height:32px;padding:4px 10px;font-size: var(--fs-2xs, 12px);font-weight:800;">Скачать APK (v2.9.3 r393)</button>
+        <button type="button" class="klev-close-circle-btn" id="androidApkBannerCloseBtn" title="Скрыть плашку" aria-label="Закрыть плашку загрузки APK"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      </div>
+    </div>
+    <section id="secGeo" data-route-section="geo" style="display:none;" aria-label="Геолокация и выбор водоёма"></section>
+    <section id="secWeather" data-route-section="weather" style="display:none;" aria-label="Погода, состояние воды и фазы Луны"></section>
+    <section id="secFish" data-route-section="fish" style="display:none;" aria-label="Рыбы в месте ловли"></section>
+    <section id="secForecast" data-route-section="forecast" aria-label="Прогноз клёва и архив">
+      <article class="card" style="padding:14px;line-height:1.5;">
+        <h1 style="font-size:18px;font-weight:700;color:var(--text);margin:0 0 8px;">Клёв ПРО 2.0 — Почасовой прогноз клёва рыбы, офлайн-карты водоёмов и календарь рыболова России</h1>
+        <p style="margin:0 0 8px;font-size:13px;color:var(--muted);">Научный 8-факторный расчёт активности 115 видов пресноводных и морских рыб на 491 водоёме в 8 рыбохозяйственных бассейнах РФ: Обь-Тазовский (ЯНАО, ХМАО), Волжско-Каспийский, Северо-Западный (Карелия, Ладога, Онега), Баренцево-Беломорский, Азово-Черноморский, Байкало-Ангарский, Енисейско-Ленский и Дальневосточный.</p>
+        <p style="margin:0;font-size:12.5px;color:var(--muted);">Почасовой график клёва (щука, окунь, судак, налим, карась, плотва, лещ, карп, сазан, хариус, пелядь, чир, сиг-пыжьян, муксун, форель, таймень, корюшка, навага, треска, камбала), комбинированные офлайн-карты (обзор Z7–Z13 по радиусу 50/120 км и детализация Z14–Z18 вдоль рек и точек), подбор снастей и годовой био-календарь нереста.</p>
+      </article>
+    </section>
+    <section id="secCircle" data-route-section="circle" style="display:none;" aria-label="Круг и Экипаж 72ч"></section>
+    <section id="secChats" data-route-section="chats" style="display:none;" aria-label="Чаты рыбаков и экипажей"></section>
+    <section id="secLog" data-route-section="log" style="display:none;" aria-label="Журнал уловов"></section>
+    <section id="secCalendar" data-route-section="calendar" style="display:none;" aria-label="Годовой биоритм и нерест"></section>
+    <noscript>
+      <article style="max-width:960px;margin:16px auto;padding:16px;background:#0f172a;color:#e2e8f0;border-radius:12px;font-family:system-ui,sans-serif;line-height:1.5;">
+        <h1>Клёв ПРО 2.0 — Почасовой прогноз клёва рыбы, офлайн-карты водоёмов и календарь рыболова России</h1>
+        <p>Бесплатная некоммерческая рыболовная платформа для расчёта активности 115 видов пресноводных и морских рыб на 491 водоёме и в 8 рыбохозяйственных бассейнах РФ (Обь-Тазовский, Волжско-Каспийский, Азово-Черноморский, Ладожско-Онежский, Баренцево-Беломорский, Байкало-Ангарский, Енисейско-Ленский, Дальневосточный).</p>
+        <h2>Основные возможности</h2>
+        <ul>
+          <li>Почасовой 8-факторный прогноз клёва (щука, окунь, судак, налим, карась, плотва, лещ, карп, сазан, хариус, сиг-пыжьян, пелядь, чир, муксун, форель, таймень, корюшка, навага, треска, камбала).</li>
+          <li>Интерактивная карта водоёмов, слипов, зимовальных ям и ледовой обстановки с временным локальным кэшированием для работы вне зоны сотовой связи.</li>
+          <li>Автоматический подбор зимних и летних снастей (мормышка, жерлица, балансир, микроджиг, джиг, воблер, фидер, поплавок, нахлыст) и сезонных приманок по температуре воды.</li>
+          <li>Годовой биологический календарь клёва и нерестовых ограничений по регионам России.</li>
+        </ul>
+      </article>
+    </noscript>
+    <div id="appLegalScannerMeta" style="display:none;" aria-hidden="true">
+      © 2025–2026 «Клёв ПРО 2.0: Круг» (версия 2.9.3 r393) • Возрастная маркировка: 12+ (ст. 6 ФЗ № 436-ФЗ).
+      Правообладатель программы для ЭВМ, базы данных и графических иллюстраций (ст. 1259, 1260, 1261, 1334 ГК РФ): Тхор Антон Сергеевич (Тхор А. С.) • Контакт для обращений (ст. 10 и ст. 10.2-2 ФЗ № 149-ФЗ): i@athor.ru.
+      Правовой статус: бесплатный некоммерческий информационно-справочный проект (возмездные услуги и торговая деятельность не осуществляются; реквизиты ИНН / ОГРН / ОГРНИП по ст. 9 ЗоЗПП РФ не применяются).
+      Политика конфиденциальности (ФЗ № 152-ФЗ ст. 3, 12, 18.1, 22): архитектура Zero-PII с вымышленными рыболовными позывными без сбора ФИО, телефонов и e-mail. При фоновом прогнозе координаты обрабатываются локально на устройстве; при публикации в «Круг» размываются гексагоном ±5..10 км; передача точных координат точки осуществляется только при добровольной публикации пользователем в «Экипаж (72 ч)», «Слипы/Точки», личный диалог или при активации вспомогательного сигнала «SOS на воде».
+      Картография: © Яндекс Карты (Условия использования: https://yandex.ru/legal/maps_termsofuse/), © OpenStreetMap contributors (ODbL), © Leaflet. Метеоданные: Open-Meteo.com, MET Norway (CC-BY 4.0).
+    </div>
+  </main>
+
+  <!-- Нижний стеклянный 3D-док «Быстрый доступ» (5 кнопок: Прогноз, Карта, Журнал, Чаты, Ещё) -->
+  <nav class="bottom-nav" aria-label="Быстрый доступ">
+    <div class="quick-dock-tab-label">Быстрый доступ</div>
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-tab active" data-nav-tab="forecast" data-tab="forecast" id="navForecastMainBtn" aria-label="Главный экран Прогноз клёва">
+        <span class="dock-ico">
+          <svg class="k-svg" width="22" height="22" viewBox="0 0 24 24" fill="none"><use href="#icon-forecast"/></svg>
+        </span>
+        <span>Прогноз</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav-tab="geo" data-tab="geo" aria-label="Карта водоёмов">
+        <span class="dock-ico">
+          <svg class="k-svg" width="22" height="22" viewBox="0 0 24 24" fill="none"><use href="#icon-map"/></svg>
+        </span>
+        <span>Карта</span>
+      </button>
+      <button type="button" class="nav-tab" data-nav-tab="log" data-tab="journal" aria-label="Журнал уловов">
+        <span class="dock-ico">
+          <svg class="k-svg" width="22" height="22" viewBox="0 0 24 24" fill="none"><use href="#icon-journal"/></svg>
+        </span>
+        <span>Журнал</span>
+      </button>
+      <button type="button" class="nav-tab bottom-nav-chat-btn" data-nav-tab="chats" data-tab="circle" id="navCircleChatsHubBtn" aria-label="Чаты рыбаков и экипажей">
+        <span class="dock-ico">
+          <svg class="k-svg" width="22" height="22" viewBox="0 0 24 24" fill="none"><use href="#icon-chats"/></svg>
+        </span>
+        <span>Чаты</span>
+        <span class="nav-chat-unread-badge"></span>
+      </button>
+      <button type="button" class="nav-tab nav-sos-btn" id="bottomQuickSosBtn" aria-label="Экстренный сигнал SOS на воде">
+        <span class="sos-red-circle">SOS</span>
+        <span class="sos-lbl-text">SOS</span>
+      </button>
+      <button type="button" class="nav-tab" id="bottomNavMenuTriggerBtn" aria-label="Ещё: инструменты и разделы">
+        <span class="dock-ico">
+          <svg class="k-svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none"><use href="#icon-more-vert"/></svg>
+        </span>
+        <span>Ещё</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- КОМПАКТНОЕ ВСПЛЫВАЮЩЕЕ МЕНЮ v2.9.1 (5 РАЗДЕЛОВ БЕЗ ДУБЛЕЙ + ГИБРИДНЫЙ ПОЛЗУНОК SOS) -->
+  <div class="compact-menu-backdrop" id="klevCompactMenuBackdrop" role="dialog" aria-label="Быстрое меню инструментов">
+    <div class="compact-menu-popover" id="klevCompactMenuSheet">
+      <div class="sheet-grabber"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span style="font-size:13px;font-weight:700;color:var(--text);letter-spacing:0.4px;">ИНСТРУМЕНТЫ И РАЗДЕЛЫ</span>
+        <span style="font-size: var(--fs-2xs, 12px);color:var(--muted);display:inline-flex;align-items:center;gap:5px;">
+          <span class="status-dot"></span><span id="klevMenuOnlineStatusLbl">Онлайн • Офлайн-карты</span>
+        </span>
+      </div>
+
+            <!-- 5 уникальных разделов без дублирования нижнего дока (Погода, Чаты, Рыбы, Календарь, Настройки) — строго 5 равных колонок без подписей -->
+      <div class="menu-grid-5" role="navigation" aria-label="Инструменты">
+        <div class="lens-item-wrap" data-klev-menu-route="weather" title="Погода" aria-label="Погода">
+          <button type="button" class="lens-btn" aria-label="Погода">
+            <svg><use href="#icon-weather"></use></svg>
+          </button>
+        </div>
+
+        <div class="lens-item-wrap" data-compact-nav="circle" data-klev-menu-route="chats" title="Чаты и Круг" aria-label="Чаты и Круг">
+          <button type="button" class="lens-btn" aria-label="Чаты и Круг">
+            <svg><use href="#icon-chats"></use></svg>
+          </button>
+        </div>
+
+        <div class="lens-item-wrap" data-klev-menu-route="fish" title="Рыбы" aria-label="Рыбы">
+          <button type="button" class="lens-btn" aria-label="Рыбы">
+            <svg><use href="#icon-fish"></use></svg>
+          </button>
+        </div>
+
+        <div class="lens-item-wrap" data-klev-menu-route="calendar" title="Календарь" aria-label="Календарь">
+          <button type="button" class="lens-btn" aria-label="Календарь">
+            <svg><use href="#icon-calendar"></use></svg>
+          </button>
+        </div>
+
+        <div class="lens-item-wrap" data-klev-menu-route="settings" title="Настройки" aria-label="Настройки">
+          <button type="button" class="lens-btn" aria-label="Настройки">
+            <svg><use href="#icon-settings"></use></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- П. 12: Компактный ряд переключения Темы и Режима стекла — только векторные SVG-иконки без обрезающихся надписей -->
+      <div class="compact-menu-seg-stack">
+        <div class="seg-bar" aria-label="Выбор темы">
+          <button type="button" class="seg-btn active" data-klev-menu-theme="dark" title="Тёмная тема" aria-label="Тёмная тема" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="seg-btn" data-klev-menu-theme="light" title="Светлая тема" aria-label="Светлая тема" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.9"/><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="seg-btn" data-klev-menu-theme="contrast" title="Контрастная тема OLED" aria-label="Контрастная тема OLED" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17V3.5z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="seg-bar" aria-label="Режим стекла">
+          <button type="button" class="seg-btn active" data-klev-menu-glass="1" title="Режим Жидкое стекло" aria-label="Режим Жидкое стекло" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 14.5a3.5 3.5 0 0 0 3.5 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="seg-btn" data-klev-menu-glass="0" title="Обычный матовый режим" aria-label="Обычный матовый режим" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 0;">
+            <svg class="k-svg" width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.9"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Защищённый гибридный ползунок SOS: свайп вправо ИЛИ удержание 2 сек -->
+      <div class="sos-hold-track" id="klevHybridSosTrack" role="button" tabindex="0" aria-label="Свайп вправо или удержание 2 секунды для SOS">
+        <div class="sos-hold-progress" id="klevHybridSosFill"></div>
+        <div class="sos-hold-knob" id="klevHybridSosKnob">
+          <svg class="k-svg" style="width:18px;height:18px;"><use href="#ui-arrow-right"></use></svg>
+        </div>
+        <div class="sos-hold-text" id="klevHybridSosLabel">Свайп вправо или 2 сек для SOS</div>
+      </div>
+    </div>
+  </div>
+  <script id="klevBundledAppRuntime" src="app-runtime.js?v=2.9.3-r393"></script>
+</body>
+</html>
